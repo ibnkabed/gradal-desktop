@@ -26,7 +26,11 @@ final class GradalScanUITests: XCTestCase {
 
     @discardableResult
     private func wait(_ e: XCUIElement, _ seconds: TimeInterval = 20, _ line: UInt = #line) -> XCUIElement {
-        if !e.waitForExistence(timeout: seconds) { shot("missing"); XCTFail("missing: \(e)", line: line) }
+        if !e.waitForExistence(timeout: seconds) {
+            shot("missing")
+            let seen = app.staticTexts.allElementsBoundByIndex.map(\.label).joined(separator: " | ")
+            XCTFail("missing: \(e); on the screen: \(seen)", line: line)
+        }
         return e
     }
 

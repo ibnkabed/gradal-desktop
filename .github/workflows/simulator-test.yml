@@ -65,6 +65,7 @@ jobs:
             xcrun xcresulttool export attachments --path "out/$lang.xcresult" --output-path "out/$lang-screens"
             python tools/name_screens.py "out/$lang-screens"
             python tools/phone_check.py check "out/$lang" || failed=1
+            cat "out/$lang-server.log"
             kill "$server"; sleep 2
           done
           exit $failed
@@ -74,7 +75,7 @@ jobs:
         with:
           name: simulator-test-${{ matrix.lang }}
           path: |
-            out/*-screens
+            out/*-screens/*.png
             out/*.mov
             out/*.log
             out/*/photo.jpg
