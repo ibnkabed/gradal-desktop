@@ -115,17 +115,18 @@ enum Network {
         }
     }
 
-    /// The computer's address. While linking, the phone keeps looking for `patience` seconds: the computer may be busy, and
+    /// The computer's address. While linking, the phone keeps looking for `patience` seconds and three rounds: the computer may be busy, and
     /// the teacher may still be reading iOS's question about the local network.
     static func find(_ known: [String], port: Int, id: String?, patience: Double = 0) async -> String? {
         let end = Date.now.addingTimeInterval(patience)
-        var seconds = 3.0
+        var seconds = 3.0, rounds = patience > 0 ? 3 : 1
         while true {
             #if DEBUG
             trace.log("looking, own addresses \(own().joined(separator: ","), privacy: .public)")
             #endif
             if let host = await look(known, port, id, seconds) { return host }
-            guard Date.now < end, !Task.isCancelled else { return nil }
+            rounds -= 1
+            guard Date.now < end || rounds > 0, !Task.isCancelled else { return nil }
             seconds = 8
             try? await Task.sleep(for: .seconds(1))
         }

@@ -133,13 +133,14 @@ class Lan(private val context: Context) {
             .flatMap { it.inetAddresses.toList() }.filterIsInstance<Inet4Address>().mapNotNull { it.hostAddress }.filter(::isPrivate)
     }.getOrDefault(emptyList())
 
-    /** The computer's address. While linking, the phone keeps looking for [patience] milliseconds: the computer may be busy. */
+    /** The computer's address. While linking, the phone keeps looking for [patience] milliseconds and three rounds: the computer may be busy. */
     suspend fun find(known: List<String>, port: Int, id: String?, patience: Long = 0): String? {
         val end = SystemClock.elapsedRealtime() + patience
-        var timeout = 3000
+        var timeout = 3000; var rounds = if (patience > 0) 3 else 1
         while (true) {
             look(known, port, id, timeout)?.let { return it }
-            if (SystemClock.elapsedRealtime() >= end) return null
+            rounds--
+            if (SystemClock.elapsedRealtime() >= end && rounds <= 0) return null
             timeout = 8000
             delay(1000)
         }
