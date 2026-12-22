@@ -12,7 +12,7 @@ short text, is the authenticated data, so a message cannot be replayed as anothe
 ## Finding the computer
 
 `GET /hello` → `{"app": "gradal-desktop", "protocol": 1, "id": "<computer id>"}`, the only unsealed answer. The phone tries
-the addresses it knows, then every address of its own /24 network, and accepts only the computer id it is linked with.
+the addresses it knows, then every address of its own /24 network, and accepts only the computer id it is linked with. While linking it keeps trying for about 25 seconds, because the computer may be busy.
 
 ## Linking
 

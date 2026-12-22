@@ -5,12 +5,14 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.os.Build
+import android.os.SystemClock
 import android.util.Base64
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -131,10 +133,22 @@ class Lan(private val context: Context) {
             .flatMap { it.inetAddresses.toList() }.filterIsInstance<Inet4Address>().mapNotNull { it.hostAddress }.filter(::isPrivate)
     }.getOrDefault(emptyList())
 
-    /** The computer's address: the known ones first, then every address of the phone's own network. */
-    suspend fun find(known: List<String>, port: Int, id: String?): String? {
+    /** The computer's address. While linking, the phone keeps looking for [patience] milliseconds: the computer may be busy. */
+    suspend fun find(known: List<String>, port: Int, id: String?, patience: Long = 0): String? {
+        val end = SystemClock.elapsedRealtime() + patience
+        var timeout = 3000
+        while (true) {
+            look(known, port, id, timeout)?.let { return it }
+            if (SystemClock.elapsedRealtime() >= end) return null
+            timeout = 8000
+            delay(1000)
+        }
+    }
+
+    /** The known addresses first, then every address of the phone's own network. */
+    private suspend fun look(known: List<String>, port: Int, id: String?, timeout: Int): String? {
         val emulator = Build.HARDWARE in listOf("ranchu", "goldfish")
-        first(known + if (emulator) listOf("10.0.2.2") else emptyList(), port, id, 3000)?.let { return it }
+        first(known + if (emulator) listOf("10.0.2.2") else emptyList(), port, id, timeout)?.let { return it }
         for (mine in own()) {
             val base = mine.substringBeforeLast(".")
             for (some in (1..254).map { "$base.$it" }.filter { it != mine }.chunked(64)) first(some, port, id, 1500)?.let { return it }
@@ -163,7 +177,7 @@ class Lan(private val context: Context) {
 
     /** Links this phone: the code from the computer's screen seals the request, and the reply brings this phone's own key. */
     suspend fun link(invitation: Invitation): Computer {
-        val host = find(invitation.hosts, invitation.port, null) ?: throw LinkError(LinkProblem.NOT_FOUND)
+        val host = find(invitation.hosts, invitation.port, null, 25_000) ?: throw LinkError(LinkProblem.NOT_FOUND)
         val device = UUID.randomUUID().toString(); val secret = Sealed.codeKey(invitation.code)
         val name = listOf(Build.MANUFACTURER.replaceFirstChar { it.uppercase() }, Build.MODEL).distinct().joinToString(" ")
         val reply = Sealed.open(post(host, invitation.port, "pair", Sealed.seal(JSONObject().put("deviceId", device).put("name", name), secret, "pair")), secret, "pair-reply")

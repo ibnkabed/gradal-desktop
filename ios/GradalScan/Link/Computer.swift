@@ -105,13 +105,26 @@ enum Network {
         }
     }
 
-    /// The computer's address: the known ones first, then every address of the phone's own network.
-    static func find(_ known: [String], port: Int, id: String?) async -> String? {
+    /// The computer's address. While linking, the phone keeps looking for `patience` seconds: the computer may be busy, and
+    /// the teacher may still be reading iOS's question about the local network.
+    static func find(_ known: [String], port: Int, id: String?, patience: Double = 0) async -> String? {
+        let end = Date.now.addingTimeInterval(patience)
+        var seconds = 3.0
+        while true {
+            if let host = await look(known, port, id, seconds) { return host }
+            guard Date.now < end, !Task.isCancelled else { return nil }
+            seconds = 8
+            try? await Task.sleep(for: .seconds(1))
+        }
+    }
+
+    /// The known addresses first, then every address of the phone's own network.
+    private static func look(_ known: [String], _ port: Int, _ id: String?, _ seconds: Double) async -> String? {
         var start = known
         #if targetEnvironment(simulator)
         start.append("127.0.0.1")
         #endif
-        if let host = await first(start, port, id, 3) { return host }
+        if let host = await first(start, port, id, seconds) { return host }
         for mine in own() {
             let base = mine.split(separator: ".").prefix(3).joined(separator: ".")
             let all = (1...254).map { "\(base).\($0)" }.filter { $0 != mine }
@@ -140,7 +153,7 @@ extension Computer {
     /// Links this phone: the code from the computer's screen seals the request, and the reply brings this phone's own key.
     @MainActor
     static func link(_ invitation: Invitation) async throws -> Computer {
-        guard let host = await Network.find(invitation.hosts, port: invitation.port, id: nil) else { throw LinkError.notFound }
+        guard let host = await Network.find(invitation.hosts, port: invitation.port, id: nil, patience: 25) else { throw LinkError.notFound }
         let device = UUID().uuidString.lowercased(), secret = Sealed.codeKey(invitation.code)
         let body = try Sealed.seal(["deviceId": device, "name": UIDevice.current.name], secret, "pair")
         let sealed = try await Network.post(host, invitation.port, "pair", body)

@@ -6,6 +6,7 @@
 `<folder>/case.json` tells the phone's test what to use (the code, the names); the same file and the pictures are at
 http://127.0.0.1:47816/ for the Android emulator (10.0.2.2 there).
 """
+import asyncio
 import functools
 import http.server
 import json
@@ -61,6 +62,19 @@ def serve(language: str, out: Path) -> None:
             "hand": people[3]["name"], "handId": people[3]["id"], "answers": answers, "key": quiz["key"], "right": right, "fix": f"q{DOUBLE + 1}" + answers[DOUBLE].replace(quiz["key"][DOUBLE], ""),
             "fixed": [quiz["key"][i] if i == DOUBLE else a for i, a in enumerate(answers)], "handTaps": [f"q{i + 1}{quiz['key'][i]}" for i in range(4)],
             "handAnswers": quiz["key"][:4] + [""] * (len(quiz["key"]) - 4)}
+    # a busy computer: nobody gets an answer in the first seconds after a phone first asks, and linking must survive that
+    plain, asked = service.sync.app, []
+
+    def busy():
+        app = plain()
+
+        @app.middleware("http")
+        async def late(request, go_on):
+            asked.append(time.monotonic())
+            await asyncio.sleep(max(0, asked[0] + 5 - time.monotonic()))
+            return await go_on(request)
+        return app
+    service.sync.app = busy
     if not service.sync.start():
         raise SystemExit("the sync port is busy")
     socket.gethostname = lambda: "Office PC"               # the name the phone shows
