@@ -8,6 +8,8 @@
 
 > **This is the special edition for teachers who work on a computer.** For one phone app that does everything without a computer, get the **full Gradal**: [on HUAWEI AppGallery](https://appgallery.huawei.com/app/C120071553), or from [its repository](https://github.com/ibnkabed/gradal-app).
 
+[![Watch Gradal Desktop in a short video (in Arabic)](docs/demo.gif)](https://youtu.be/WdonDtOXY3U)
+
 ## Which one do I download?
 
 | Version | For | What it does |

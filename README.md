@@ -10,6 +10,8 @@
 
 > **هذه نسخة خاصة لمن يعمل على الكمبيوتر.** إن أردت تطبيقًا واحدًا على الجوال يفعل كل شيء بلا كمبيوتر، فهو **Gradal الكامل**: [على HUAWEI AppGallery](https://appgallery.huawei.com/app/C120071553)، أو من [مستودعه](https://github.com/ibnkabed/gradal-app).
 
+[![شاهد Gradal Desktop في مقطع قصير](docs/demo.gif)](https://youtu.be/WdonDtOXY3U)
+
 ## أي نسخة تنزّل؟
 
 | النسخة | لمن | ماذا تفعل |
