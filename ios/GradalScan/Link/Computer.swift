@@ -88,8 +88,14 @@ enum Network {
 
     private static func isGradal(_ host: String, _ port: Int, _ id: String?, _ seconds: Double) async -> Bool {
         guard let url = URL(string: "http://\(host):\(port)/hello") else { return false }
-        guard let (data, _) = try? await session.data(for: URLRequest(url: url, timeoutInterval: seconds)),
-              let hello = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+        let began = Date.now, data: Data
+        do { (data, _) = try await session.data(for: URLRequest(url: url, timeoutInterval: seconds)) } catch {
+            #if DEBUG
+            if host == "127.0.0.1" { NSLog("gradal-net: %@ after %.1f s of %.0f: %@", host, Date.now.timeIntervalSince(began), seconds, "\(error)") }
+            #endif
+            return false
+        }
+        guard let hello = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               hello["app"] as? String == "gradal-desktop" else { return false }
         return id == nil || hello["id"] as? String == id
     }
@@ -111,6 +117,9 @@ enum Network {
         let end = Date.now.addingTimeInterval(patience)
         var seconds = 3.0
         while true {
+            #if DEBUG
+            NSLog("gradal-net: looking, own addresses %@", own().joined(separator: ","))
+            #endif
             if let host = await look(known, port, id, seconds) { return host }
             guard Date.now < end, !Task.isCancelled else { return nil }
             seconds = 8
