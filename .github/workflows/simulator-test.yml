@@ -66,6 +66,8 @@ jobs:
             python tools/name_screens.py "out/$lang-screens"
             python tools/phone_check.py check "out/$lang" || failed=1
             cat "out/$lang-server.log"
+            curl -s -m 10 -w " the server itself: %{http_code} in %{time_total}s\n" http://127.0.0.1:47815/hello
+            xcrun simctl spawn "$UDID" log show --last 12m --style compact --predicate 'process == "GradalScan" AND subsystem BEGINSWITH "com.apple." AND (category CONTAINS "etwork" OR category == "connection" OR category == "Summary" OR eventMessage CONTAINS "47815")' > "out/$lang-network.log" 2>&1
             kill "$server"; sleep 2
           done
           exit $failed

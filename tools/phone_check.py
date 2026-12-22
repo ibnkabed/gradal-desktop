@@ -71,8 +71,11 @@ def serve(language: str, out: Path) -> None:
         @app.middleware("http")
         async def late(request, go_on):
             asked.append(time.monotonic())
+            print(time.strftime("%H:%M:%S"), "asked", request.url.path, flush=True)
             await asyncio.sleep(max(0, asked[0] + 5 - time.monotonic()))
-            return await go_on(request)
+            answer = await go_on(request)
+            print(time.strftime("%H:%M:%S"), "answered", request.url.path, answer.status_code, flush=True)
+            return answer
         return app
     service.sync.app = busy
     if not service.sync.start():
