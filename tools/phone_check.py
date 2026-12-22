@@ -11,6 +11,7 @@ import http.server
 import json
 import os
 import random
+import socket
 import sys
 import threading
 import time
@@ -62,6 +63,7 @@ def serve(language: str, out: Path) -> None:
             "handAnswers": quiz["key"][:4] + [""] * (len(quiz["key"]) - 4)}
     if not service.sync.start():
         raise SystemExit("the sync port is busy")
+    socket.getfqdn = lambda *_: "localhost"                # http.server asks for it, and a Mac may take half a minute
     handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(out))
     threading.Thread(target=http.server.ThreadingHTTPServer(("0.0.0.0", 47816), handler).serve_forever, daemon=True).start()   # noqa: S104
     (out / "case.json").write_text(json.dumps(case, ensure_ascii=False, indent=1), encoding="utf-8")

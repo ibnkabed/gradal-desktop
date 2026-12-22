@@ -12,8 +12,10 @@ import io
 import json
 import logging
 import os
+import re
 import secrets
 import socket
+import subprocess
 import threading
 import time
 
@@ -58,8 +60,12 @@ def addresses() -> list[str]:
     except OSError:
         pass
     try:
-        found += [a[4][0] for a in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET)]
-    except OSError:
+        if os.name == "nt":
+            found += [a[4][0] for a in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET)]
+        else:                                            # a Mac may take half a minute to look its own name up
+            listed = subprocess.run(["/sbin/ifconfig"], capture_output=True, text=True, timeout=5).stdout
+            found += re.findall(r"\binet (\d+\.\d+\.\d+\.\d+)", listed)
+    except (OSError, subprocess.SubprocessError):
         pass
     private = [a for a in dict.fromkeys(found) if a.startswith(("192.168.", "10.")) or
                (a.startswith("172.") and 16 <= int(a.split(".")[1]) <= 31)]
@@ -181,6 +187,8 @@ class Sync:
             return True
         import uvicorn
         with socket.socket() as probe:
+            if os.name == "posix":                       # a port closed a moment ago is free; on Windows this option means something else
+                probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
             try:
                 probe.bind(("0.0.0.0", PORT))            # noqa: S104 - phones on the Wi-Fi reach it, sealed
             except OSError:

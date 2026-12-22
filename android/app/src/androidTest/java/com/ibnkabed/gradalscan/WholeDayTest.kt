@@ -56,6 +56,7 @@ class WholeDayTest {
     private fun tap(m: SemanticsMatcher) {
         if (runCatching { rule.waitUntil(2_500) { find(m) } }.isFailure) rule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(m)
         wait(m, 5_000)
+        runCatching { rule.onAllNodes(m).onFirst().performScrollTo() }      // nothing to scroll: it is in a bar
         rule.onAllNodes(m).onFirst().performClick()
         rule.waitForIdle()
     }

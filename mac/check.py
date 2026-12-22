@@ -39,7 +39,9 @@ def ask(command, secret=where["secret"]):
 
 
 time.sleep(12)
+started = time.time()
 state = ask("state")
+assert time.time() - started < 3, f"the window waited {time.time() - started:.1f} s for its data"
 assert state["os"] == "mac" and len(state["quizzes"]) == 3, state["os"]
 try:
     ask("state", "wrong")
