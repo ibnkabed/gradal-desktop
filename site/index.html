@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gradal Desktop — اختبارات تُعدّ على الكمبيوتر وتُصحَّح بالجوال</title>
+<meta name="description" content="مجاني للمعلم: Gradal Desktop لـ Windows وMac يكتب الأسئلة من كتابك ويطبع الأوراق ويحلل النتائج، وGradal Scan للآيفون والأندرويد يصحّح بالكاميرا. Free test maker for Windows and Mac, with a phone scanner for iPhone and Android.">
+<meta property="og:title" content="Gradal Desktop + Gradal Scan">
+<meta property="og:description" content="أعدّ اختبارك على الكمبيوتر، وصحّحه بجوالك. Make the test on your computer, grade it with your phone.">
+<meta property="og:image" content="https://gradal.pages.dev/img/gradal-desktop.png">
+<link rel="icon" href="img/gradal-desktop.png">
+<style>
+@font-face { font-family: Plex; src: url(fonts/IBMPlexSansArabic-Regular.ttf); font-weight: 400; font-display: swap; }
+@font-face { font-family: Plex; src: url(fonts/IBMPlexSansArabic-Bold.ttf); font-weight: 700; font-display: swap; }
+:root { --paper: #f6f7f4; --ink: #0c2230; --soft: #4c6170; --line: #d5dcd9; --card: #fff; --pc: #0f766e; --pc2: #4f46e5; --scan: #c2410c; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.75 Plex, "Segoe UI", system-ui, sans-serif; }
+html[lang=ar] .en, html[lang=en] .ar { display: none !important; }
+a { color: var(--pc); }
+a:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px solid var(--pc2); outline-offset: 3px; border-radius: 6px; }
+.wrap { max-width: 1080px; margin: 0 auto; padding: 0 22px; }
+nav { display: flex; align-items: center; gap: 12px; padding: 16px 0; }
+nav img { width: 38px; height: 38px; border-radius: 9px; }
+nav b { flex: 1; font-size: 19px; }
+nav a { color: var(--ink); text-decoration: none; }
+nav button { font: inherit; font-weight: 700; background: none; border: 1.5px solid var(--ink); color: var(--ink); border-radius: 8px; padding: 4px 14px; cursor: pointer; }
+h1 { font-size: clamp(33px, 5vw, 54px); line-height: 1.25; margin: 0 0 16px; }
+h2 { font-size: clamp(25px, 3vw, 33px); line-height: 1.35; margin: 0 0 8px; }
+h3 { font-size: 20px; margin: 0 0 6px; }
+p { margin: 0 0 12px; }
+.lead { font-size: 19px; color: var(--soft); max-width: 33em; }
+.hero { display: grid; grid-template-columns: 1.1fr .9fr; gap: 44px; align-items: center; padding: 34px 0 62px; }
+.duo { position: relative; padding-inline-end: 23%; }
+.duo .pc { width: 100%; border-radius: 14px; display: block; box-shadow: 0 22px 50px rgba(12,34,48,.28); }
+.duo .ph { position: absolute; width: 41%; inset-inline-end: 0; bottom: -26px; border-radius: 20px; border: 5px solid #0c2230; box-shadow: 0 18px 40px rgba(12,34,48,.35); }
+.btn { display: inline-block; background: var(--pc); color: #fff; font-weight: 700; text-decoration: none; padding: 11px 22px; border-radius: 10px; }
+.btn.scan { background: var(--scan); }
+.btn:hover { filter: brightness(1.1); }
+.cta { display: flex; flex-wrap: wrap; gap: 12px; margin: 22px 0 10px; }
+.small { font-size: 15px; color: var(--soft); }
+section { padding: 54px 0; border-top: 1px solid var(--line); }
+.which { display: grid; grid-template-columns: 1fr 1fr; border: 1.5px solid var(--ink); border-radius: 14px; overflow: hidden; background: var(--card); margin-top: 22px; }
+.which > div { padding: 24px 26px; }
+.which > div + div { border-inline-start: 1.5px solid var(--ink); }
+.which ul, .feat { margin: 10px 0 16px; padding-inline-start: 20px; color: var(--soft); }
+.get { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 24px; }
+.get > div { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 22px; }
+.get .app { display: flex; gap: 14px; align-items: center; margin-bottom: 16px; }
+.get .app img { width: 62px; height: 62px; border-radius: 14px; }
+.get .app p { margin: 0; color: var(--soft); font-size: 15.5px; line-height: 1.5; }
+.dl { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 13px 0; border-top: 1px solid var(--line); }
+.dl b { display: block; } .dl span span { color: var(--soft); font-size: 14.5px; }
+.dl .btn { padding: 8px 18px; flex: none; }
+ol.steps { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; counter-reset: s; }
+ol.steps li { counter-increment: s; color: var(--soft); font-size: 15.5px; }
+ol.steps li::before { content: counter(s); display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--ink); color: #fff; font-weight: 700; margin-bottom: 10px; }
+ol.steps b { display: block; color: var(--ink); font-size: 17px; }
+.show { display: grid; grid-template-columns: 1fr 1.15fr; gap: 44px; align-items: center; }
+.pics { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.pics img { width: 100%; border-radius: 14px; display: block; box-shadow: 0 12px 30px rgba(12,34,48,.2); }
+.pics.ph img { border: 4px solid #0c2230; border-radius: 20px; }
+.feat li { margin-bottom: 8px; } .feat b { color: var(--ink); }
+.video { display: block; position: relative; margin-top: 20px; }
+iframe { width: 100%; aspect-ratio: 16/9; border: 0; border-radius: 14px; margin-top: 18px; }
+details { border-bottom: 1px solid var(--line); padding: 14px 0; }
+summary { cursor: pointer; font-weight: 700; }
+details p { color: var(--soft); margin: 8px 0 0; }
+footer { border-top: 1px solid var(--line); padding: 28px 0 48px; font-size: 14.5px; color: var(--soft); }
+footer p { margin: 5px 0; }
+@media (max-width: 860px) {
+  .hero, .show, .get, .which { grid-template-columns: 1fr; }
+  .which > div + div { border-inline-start: 0; border-top: 1.5px solid var(--ink); }
+  ol.steps { grid-template-columns: 1fr 1fr; }
+  .duo { max-width: 430px; }
+  nav .hide { display: none; }
+}
+@media (max-width: 460px) { ol.steps { grid-template-columns: 1fr; } .dl { flex-wrap: wrap; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+<script>
+(function () {
+  var asked = new URLSearchParams(location.search).get("lang"), saved = null;
+  try { saved = localStorage.getItem("lang"); } catch (e) {}
+  window.setLang = function (l) {
+    document.documentElement.lang = l; document.documentElement.dir = l === "ar" ? "rtl" : "ltr";
+    document.title = l === "ar" ? "Gradal Desktop — اختبارات تُعدّ على الكمبيوتر وتُصحَّح بالجوال" : "Gradal Desktop — make tests on your computer, grade them with your phone";
+    try { localStorage.setItem("lang", l); } catch (e) {}
+  };
+  setLang((asked === "en" || asked === "ar") ? asked : saved || ((navigator.language || "ar").toLowerCase().indexOf("ar") === 0 ? "ar" : "en"));
+})();
+</script>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <img src="img/gradal-desktop.png" alt="">
+    <b>Gradal</b>
+    <a class="hide" href="#which"><span class="ar">أي نسخة؟</span><span class="en">Which one?</span></a>
+    <a class="hide" href="#get"><span class="ar">التنزيل</span><span class="en">Download</span></a>
+    <button type="button" onclick="setLang(document.documentElement.lang === 'ar' ? 'en' : 'ar')"><span class="ar" lang="en">English</span><span class="en" lang="ar">العربية</span></button>
+  </nav>
+
+  <div class="hero">
+    <div>
+      <h1><span class="ar">أعدّ اختبارك على الكمبيوتر، وصحّحه بجوالك.</span><span class="en">Make the test on your computer. Grade it with your phone.</span></h1>
+      <p class="lead ar">Gradal Desktop لأجهزة Windows وMac يكتب الأسئلة من كتابك ويطبع الأوراق ويحلل النتائج. وGradal Scan في جوالك يصحّح الأوراق بالكاميرا ويرسل الدرجات إلى الكمبيوتر.</p>
+      <p class="lead en">Gradal Desktop for Windows and Mac writes the questions from your book, prints the papers and explains the results. Gradal Scan on your phone grades the papers with the camera and sends the grades to the computer.</p>
+      <div class="cta">
+        <a class="btn" href="#get"><span class="ar">نزّل Gradal</span><span class="en">Download Gradal</span></a>
+      </div>
+      <p class="small ar">مجاني ومفتوح المصدر، بالعربية والإنجليزية، بلا حساب ولا إعلانات.</p>
+      <p class="small en">Free and open source, in Arabic and English, with no account and no ads.</p>
+    </div>
+    <div class="duo">
+      <img class="pc ar" src="img/ar-pc-overview.webp" width="920" height="1280" alt="نتائج اختبار في Gradal Desktop"><img class="pc en" src="img/en-pc-overview.webp" width="920" height="1280" alt="A test's results in Gradal Desktop">
+      <img class="ph ar" src="img/ar-ph-graded.webp" alt="Gradal Scan يصحّح ورقة"><img class="ph en" src="img/en-ph-graded.webp" alt="Gradal Scan grading a paper">
+    </div>
+  </div>
+
+  <section id="which">
+    <h2><span class="ar">نسختان مختلفتان من Gradal</span><span class="en">There are two different Gradals</span></h2>
+    <p class="lead ar">هذه الصفحة للنسخة الخاصة بمن يعمل على الكمبيوتر. وGradal الكامل تطبيق آخر، يعمل على الجوال وحده.</p>
+    <p class="lead en">This page is for the special edition for teachers who work on a computer. The full Gradal is another app that needs only a phone.</p>
+    <div class="which">
+      <div>
+        <h3>Gradal Desktop + Gradal Scan</h3>
+        <ul class="ar"><li>تُعدّ الاختبار وتطبعه وتقرأ نتائجه على الكمبيوتر</li><li>الجوال للتصحيح وسجل الدرجات فقط</li><li>يتزامنان على شبكة Wi-Fi نفسها</li></ul>
+        <ul class="en"><li>Make, print and analyse tests on the computer</li><li>The phone only grades and keeps the grade record</li><li>They sync over the same Wi-Fi</li></ul>
+        <a class="btn" href="#get"><span class="ar">نزّل هذه النسخة</span><span class="en">Get this edition</span></a>
+      </div>
+      <div>
+        <h3><span class="ar">Gradal الكامل للجوال</span><span class="en">The full Gradal for phones</span></h3>
+        <ul class="ar"><li>كل شيء في تطبيق واحد على الجوال</li><li>يكتب الأسئلة ويصحّح ويحلل بلا كمبيوتر</li><li>للآيفون والأندرويد</li></ul>
+        <ul class="en"><li>Everything in one phone app</li><li>Writes questions, grades and analyses without a computer</li><li>For iPhone and Android</li></ul>
+        <p style="margin:0"><a href="https://appgallery.huawei.com/app/C120071553">HUAWEI AppGallery</a> &nbsp;·&nbsp; <a href="https://github.com/ibnkabed/gradal-app"><span class="ar">مستودعه على GitHub</span><span class="en">On GitHub</span></a></p>
+      </div>
+    </div>
+  </section>
+
+  <section id="get">
+    <h2><span class="ar">التنزيل</span><span class="en">Download</span></h2>
+    <p class="small ar">تحتاج إلى نسخة الكمبيوتر أولًا، ثم نسخة جوالك. أيّ الجوالين يعمل مع أيّ الكمبيوترين.</p>
+    <p class="small en">Get the computer version first, then the one for your phone. Either phone works with either computer.</p>
+    <div class="get">
+      <div>
+        <div class="app"><img src="img/gradal-desktop.png" alt=""><div><h3 style="margin:0">Gradal Desktop</h3><p><span class="ar">للكمبيوتر</span><span class="en">For the computer</span></p></div></div>
+        <div class="dl"><span><b>Windows</b><span class="ar">Windows 10 أو 11</span><span class="en">Windows 10 or 11</span></span><a class="btn" href="https://github.com/ibnkabed/gradal-desktop/releases/latest/download/Gradal-Desktop.exe"><span class="ar">تنزيل EXE</span><span class="en">Download EXE</span></a></div>
+        <div class="dl"><span><b>Mac</b><span class="ar">macOS 12 أو أحدث، بمعالج Apple</span><span class="en">macOS 12 or later, Apple silicon</span></span><a class="btn" href="https://github.com/ibnkabed/gradal-desktop/releases/latest/download/Gradal-Desktop-Mac.dmg"><span class="ar">تنزيل DMG</span><span class="en">Download DMG</span></a></div>
+      </div>
+      <div>
+        <div class="app"><img src="img/gradal-scan.png" alt=""><div><h3 style="margin:0">Gradal Scan</h3><p><span class="ar">للجوال</span><span class="en">For the phone</span></p></div></div>
+        <div class="dl"><span><b>Android</b><span class="ar">Android 8 أو أحدث، HUAWEI وغيره</span><span class="en">Android 8 or later, HUAWEI or not</span></span><a class="btn scan" href="https://github.com/ibnkabed/gradal-desktop/releases/latest/download/Gradal-Scan-Android.apk"><span class="ar">تنزيل APK</span><span class="en">Download APK</span></a></div>
+        <div class="dl"><span><b>iPhone</b><span class="ar">iOS 17 أو أحدث، يثبّته <a href="https://downloadal.pages.dev">Downloadal</a> من الكمبيوتر</span><span class="en">iOS 17 or later, installed from the computer with <a href="https://downloadal.pages.dev">Downloadal</a></span></span><a class="btn scan" href="https://github.com/ibnkabed/gradal-desktop/releases/latest/download/Gradal-Scan-iPhone.ipa"><span class="ar">تنزيل IPA</span><span class="en">Download IPA</span></a></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="ar">من الكتاب إلى الدرجة</span><span class="en">From the book to the grade</span></h2>
+    <ol class="steps">
+      <li><b><span class="ar">اكتب الأسئلة</span><span class="en">Write the questions</span></b><span class="ar">من صفحات كتابك بالذكاء الاصطناعي وبمفتاحك المجاني، أو بنفسك. تراجعها قبل اعتمادها.</span><span class="en">From your book's pages with AI and your own free key, or yourself. You review them first.</span></li>
+      <li><b><span class="ar">اطبع الأوراق</span><span class="en">Print the papers</span></b><span class="ar">ورقة الأسئلة، ونموذج الإجابة، وورقة إجابة باسم كل طالب.</span><span class="en">The questions, the answer model, and an answer sheet with each student's name.</span></li>
+      <li><b><span class="ar">صحّح بجوالك</span><span class="en">Grade with your phone</span></b><span class="ar">وجّه الكاميرا إلى الورقة، فيعرف الاختبار والطالب ويحفظ الدرجة وحده، بلا إنترنت.</span><span class="en">Point the camera at the paper. It knows the test and the student and saves the grade, offline.</span></li>
+      <li><b><span class="ar">اقرأ النتائج</span><span class="en">Read the results</span></b><span class="ar">تصل الدرجات إلى الكمبيوتر، ومعها المهارات الضعيفة ومن يحتاج إليك أولًا.</span><span class="en">The grades reach the computer, with the weak skills and who needs you first.</span></li>
+    </ol>
+    <!--VIDEO-->
+  </section>
+
+  <section>
+    <div class="show">
+      <div>
+        <h2><span class="ar">كل الصلاحيات على الكمبيوتر</span><span class="en">Everything on the computer</span></h2>
+        <ul class="feat ar">
+          <li><b>كتاب المنهج</b> ملف PDF، تختار صفحاته وعدد أسئلة كل قسم.</li>
+          <li><b>الطلاب</b> من ملف Excel أو PDF، أو بلصق الأسماء.</li>
+          <li><b>النتائج:</b> الإحصاءات، وكل سؤال وخياراته، والمهارات.</li>
+          <li><b>من يحتاج إلى متابعتك أولًا،</b> مع السبب من أوراقه.</li>
+          <li><b>مجموعات الحصة القادمة</b> حسب المهارة.</li>
+          <li><b>السجلات</b> PDF وExcel، ونسخة احتياطية كاملة.</li>
+        </ul>
+        <ul class="feat en">
+          <li><b>Your textbook</b> as a PDF: choose the pages and how many questions each section has.</li>
+          <li><b>Students</b> from an Excel or PDF list, or by pasting the names.</li>
+          <li><b>Results:</b> statistics, every question and its choices, and skills.</li>
+          <li><b>Who needs you first,</b> with the reason from their papers.</li>
+          <li><b>Groups for the next lesson,</b> by skill.</li>
+          <li><b>Records</b> as PDF and Excel, and a full backup.</li>
+        </ul>
+      </div>
+      <div class="pics">
+        <img class="ar" loading="lazy" src="img/ar-pc-questions.webp" alt="تحرير سؤال"><img class="en" loading="lazy" src="img/en-pc-questions.webp" alt="Editing a question">
+        <img class="ar" loading="lazy" src="img/ar-pc-priority.webp" alt="من يحتاج إلى متابعتك أولًا"><img class="en" loading="lazy" src="img/en-pc-priority.webp" alt="Who needs you first">
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="show">
+      <div class="pics ph">
+        <img class="ar" loading="lazy" src="img/ar-ph-paper.webp" alt="ورقة بعد تصحيحها"><img class="en" loading="lazy" src="img/en-ph-paper.webp" alt="A graded paper">
+        <img class="ar" loading="lazy" src="img/ar-ph-record.webp" alt="سجل الدرجات في الجوال"><img class="en" loading="lazy" src="img/en-ph-record.webp" alt="The grade record on the phone">
+      </div>
+      <div>
+        <h2><span class="ar">خفيف على الجوال</span><span class="en">Light on the phone</span></h2>
+        <ul class="feat ar">
+          <li><b>التصحيح بالكاميرا</b> أو من صورة، أو بإدخال الورقة يدويًا.</li>
+          <li><b>صورة كل ورقة</b> وعليها الصحيح والخطأ، وتعدّل ما تشاء.</li>
+          <li><b>سجل الدرجات</b> لكل اختبار وكل فصل، ترسله PDF أو Excel أو تطبعه أو تحفظه في جوالك.</li>
+          <li><b>المزامنة وحدها:</b> ما صحّحته بعيدًا عن الكمبيوتر ينتظر في الجوال حتى تعود.</li>
+        </ul>
+        <ul class="feat en">
+          <li><b>Grade with the camera,</b> from a picture, or by hand.</li>
+          <li><b>Every paper's picture</b> with right and wrong marked; change what you want.</li>
+          <li><b>The grade record</b> for each test and class: send it as PDF or Excel, print it, or save it on the phone.</li>
+          <li><b>Syncs by itself:</b> what you grade away from the computer waits on the phone until you are back.</li>
+        </ul>
+        <p class="small ar">لا يُعدّ Gradal Scan الاختبارات؛ تأتيه من الكمبيوتر.</p>
+        <p class="small en">Gradal Scan does not make tests; they come from the computer.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="ar">أسئلة</span><span class="en">Questions</span></h2>
+    <div class="ar">
+      <details><summary>Windows يقول إنه حمى جهازي</summary><p>البرنامج جديد ولا يعرفه SmartScreen بعد. اضغط «مزيد من المعلومات» ثم «تشغيل على أي حال». وإن سألك جدار الحماية عند ربط الجوال فاسمح بالشبكات الخاصة.</p></details>
+      <details><summary>Mac يرفض فتح البرنامج</summary><p>اسحب البرنامج إلى «التطبيقات» وافتحه مرة، ثم افتح «إعدادات النظام ← الخصوصية والأمن» وانزل إلى رسالته واضغط «فتح على أي حال». يحدث هذا مرة واحدة.</p></details>
+      <details><summary>كيف أثبّته على iPhone؟</summary><p>نزّل ملف IPA على الكمبيوتر، وثبّته بتطبيق <a href="https://downloadal.pages.dev">Downloadal</a> المجاني وحساب Apple مجاني. يجدده Downloadal قبل انتهائه.</p></details>
+      <details><summary>هل أحتاج إلى الذكاء الاصطناعي؟</summary><p>لكتابة الأسئلة من الكتاب فقط، بمفتاح مجاني من مزوّد تختاره. أما بقية العمل، ومنه التصحيح، فبلا مفتاح ولا إنترنت.</p></details>
+      <details><summary>أين تذهب أسماء الطلاب ودرجاتهم؟</summary><p>تبقى في كمبيوترك وجوالك، وتنتقل بينهما مشفّرة على شبكتك. لا خادم لنا، ولا تُرسل إلى مزوّد الذكاء الاصطناعي.</p></details>
+      <details><summary>الجوال لا يجد الكمبيوتر</summary><p>تأكد من أن الجهازين على شبكة Wi-Fi نفسها وأن Gradal Desktop يعمل. بعض شبكات المدارس تمنع الأجهزة من رؤية بعضها؛ استعمل عندها نقطة اتصال الجوال.</p></details>
+    </div>
+    <div class="en">
+      <details><summary>Windows says it protected my PC</summary><p>The program is new and SmartScreen does not know it yet. Choose “More info”, then “Run anyway”. If the firewall asks when you link the phone, allow private networks.</p></details>
+      <details><summary>My Mac refuses to open it</summary><p>Drag it to Applications and open it once, then open System Settings › Privacy &amp; Security, scroll to its message and choose “Open Anyway”. This happens once.</p></details>
+      <details><summary>How do I install it on an iPhone?</summary><p>Download the IPA on the computer and install it with the free <a href="https://downloadal.pages.dev">Downloadal</a> and a free Apple Account. Downloadal renews it before it expires.</p></details>
+      <details><summary>Do I need AI?</summary><p>Only to write questions from the book, with a free key from a provider you choose. Everything else, grading included, needs no key and no internet.</p></details>
+      <details><summary>Where do the names and grades go?</summary><p>They stay on your computer and phone, and travel between them encrypted on your own network. There is no server of ours, and they are never sent to the AI provider.</p></details>
+      <details><summary>The phone can't find the computer</summary><p>Check that both are on the same Wi-Fi and that Gradal Desktop is running. Some school networks stop devices from seeing each other; use the phone's hotspot there.</p></details>
+    </div>
+  </section>
+
+  <footer>
+    <p><a href="https://github.com/ibnkabed/gradal-desktop"><span class="ar">المصدر على GitHub</span><span class="en">Source on GitHub</span></a> · <a href="https://ibnkabed.github.io"><span class="ar">تطبيقات أخرى</span><span class="en">More apps</span></a></p>
+    <p class="ar">برنامج حر برخصة MIT. الأسماء Windows وMac وiPhone وAndroid وHUAWEI علامات لأصحابها، ولا صلة لـ Gradal بهم.</p>
+    <p class="en">Free software under the MIT license. Windows, Mac, iPhone, Android and HUAWEI are trademarks of their owners; Gradal is not affiliated with them.</p>
+    <p dir="ltr" style="text-align:start">Copyright (c) 2026 IbnKabed</p>
+  </footer>
+</div>
+</body>
+</html>

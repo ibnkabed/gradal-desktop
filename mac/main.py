@@ -8,9 +8,11 @@ from __future__ import annotations
 
 import fcntl
 import logging
+import os
 import plistlib
 import sys
 import threading
+import time
 from pathlib import Path
 
 if not getattr(sys, "frozen", False):          # from the source tree
@@ -84,11 +86,27 @@ class MacWindow:
         threading.Thread(target=self.hide, daemon=True).start()
         return False
 
+    def _picture(self, path: str) -> None:
+        """For the build's check: the window as macOS draws it, saved as a PNG (GRADAL_PICTURE)."""
+        from AppKit import NSBitmapImageRep
+        from PyObjCTools import AppHelper
+        from webview.platforms.cocoa import BrowserView
+
+        def save(image, _error):
+            if image:
+                rep = NSBitmapImageRep.imageRepWithData_(image.TIFFRepresentation())
+                rep.representationUsingType_properties_(4, None).writeToFile_atomically_(path, True)      # 4: PNG
+
+        time.sleep(6)
+        AppHelper.callAfter(lambda: BrowserView.instances[self.window.uid].webview.takeSnapshotWithConfiguration_completionHandler_(None, save))
+
     def run(self) -> None:
         import webview
         self.window = webview.create_window(APP_NAME, self.url, width=WIDTH, height=HEIGHT, resizable=True, min_size=(460, 640),
                                             minimized=self.start_hidden, background_color="#07141f", text_select=True)
         self.window.events.closing += self._closing
+        if os.environ.get("GRADAL_PICTURE"):
+            self.window.events.loaded += lambda: threading.Thread(target=self._picture, args=(os.environ["GRADAL_PICTURE"],), daemon=True).start()
         webview.start(private_mode=False, storage_path=str(DATA / "webview"))
 
 

@@ -23,7 +23,9 @@ service = Service(Store(paths.DATA))
 service.opens = False
 service.do_settings({"language": "ar"})
 demo_data.fill(service, "ar")
-app = subprocess.Popen([str(APP)])
+picture = REPO / "screens" / "mac-window.png"
+picture.parent.mkdir(exist_ok=True)
+app = subprocess.Popen([str(APP)], env=os.environ | {"GRADAL_PICTURE": str(picture)})
 session = paths.DATA / "session.json"
 for _ in range(90):
     if session.exists():
@@ -50,8 +52,19 @@ except urllib.error.HTTPError as error:
     assert error.code == 403
 assert ask("phone_link")["ok"]
 assert json.loads(urllib.request.urlopen("http://127.0.0.1:47815/hello", timeout=10).read())["app"] == "gradal-desktop"
-(REPO / "screens").mkdir(exist_ok=True)
-subprocess.run(["screencapture", "-x", str(REPO / "screens" / "mac-window.png")], check=False)
+
+from PIL import Image  # noqa: E402
+from Quartz import CGWindowListCopyWindowInfo, kCGNullWindowID, kCGWindowListOptionOnScreenOnly  # noqa: E402
+mine = [dict(w["kCGWindowBounds"]) for w in CGWindowListCopyWindowInfo(kCGWindowListOptionOnScreenOnly, kCGNullWindowID)
+        if w["kCGWindowOwnerPID"] == app.pid and w["kCGWindowBounds"]["Height"] > 300]
+assert mine and mine[0]["Width"] >= 460, "no window on the screen"
+for _ in range(20):
+    if picture.exists():
+        break
+    time.sleep(1)
+shades = len(Image.open(picture).convert("RGB").resize((200, 300)).getcolors(60_000))
+assert shades > 200, f"the window is almost empty ({shades} colours)"
+print("window", mine[0], "colours", shades)
 subprocess.run([str(APP), "--quit"], check=True)
 assert app.wait(40) == 0
 print("the app opened, answered and closed")
