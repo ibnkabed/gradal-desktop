@@ -58,7 +58,12 @@ class GradeTable(val title: String, val subtitle: String, val footer: String, va
                         val r = RectF(x, y, x + cell, y + height)
                         fill?.let { c.drawRect(r, Paint().apply { color = it }) }
                         c.drawRect(r, Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = .5f; color = LINE })
-                        text(texts.getOrElse(i) { "" }, RectF(r.left + 3, r.top, r.right - 3, r.bottom), size, bold || i == widths.size - 1, INK)
+                        val said = texts.getOrElse(i) { "" }; val inside = RectF(r.left + 3, r.top, r.right - 3, r.bottom)
+                        val cut = if (bold && i > 1 && i < widths.size - 1) said.lastIndexOf(" (") else -1
+                        if (cut > 0) {                                     // a test's name over its points
+                            text(said.substring(0, cut), RectF(inside).apply { offset(0f, -height * .22f) }, size, true, INK)
+                            text(said.substring(cut + 1), RectF(inside).apply { offset(0f, height * .24f) }, size * .85f, true, INK)
+                        } else text(said, inside, size, bold || i == widths.size - 1, INK)
                         if (!rtl) x += cell
                     }
                 }

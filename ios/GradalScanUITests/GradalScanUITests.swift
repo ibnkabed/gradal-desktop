@@ -95,7 +95,7 @@ final class GradalScanUITests: XCTestCase {
         shot("record-questions")
         app.buttons["sendPDF"].tap()
         wait(app.otherElements["ActivityListView"], 25)
-        Thread.sleep(forTimeInterval: 1.5)
+        Thread.sleep(forTimeInterval: 6)
         shot("send")
         app.terminate()
 

@@ -9,7 +9,7 @@ adb shell pm grant com.ibnkabed.gradalscan android.permission.CAMERA
 for lang in ar en; do
   python tools/phone_check.py serve $lang out/$lang > out/$lang-server.log 2>&1 &
   server=$!
-  for _ in $(seq 60); do [ -f out/$lang/case.json ] && break; sleep 1; done
+  for _ in $(seq 240); do [ -f out/$lang/case.json ] && break; sleep 1; done
   cat out/$lang-server.log
   adb logcat -c
   adb shell am instrument -w com.ibnkabed.gradalscan.test/androidx.test.runner.AndroidJUnitRunner | tee out/$lang-test.log

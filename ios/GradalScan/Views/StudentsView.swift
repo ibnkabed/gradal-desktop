@@ -73,6 +73,7 @@ struct StudentView: View {
                                 .foregroundStyle(percentOf(g.earned, g.possible) >= 60 ? Color.green : Color.red)
                         }
                     }
+                    .tint(Color.primary)
                 }
             }
         }

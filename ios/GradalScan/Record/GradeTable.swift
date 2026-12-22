@@ -62,7 +62,13 @@ struct GradeTable {
                         ctx.setStrokeColor(Self.line)
                         ctx.setLineWidth(0.5)
                         ctx.stroke(r)
-                        draw(ctx, i < texts.count ? texts[i] : "", r.insetBy(dx: 3, dy: 0), size, bold || i == widths.count - 1, Self.ink)
+                        let text = i < texts.count ? texts[i] : "", inside = r.insetBy(dx: 3, dy: 0)
+                        if bold, i > 1, i < widths.count - 1, let cut = text.range(of: " (", options: .backwards) {      // a test's name over its points
+                            draw(ctx, String(text[..<cut.lowerBound]), inside.offsetBy(dx: 0, dy: h * 0.22), size, true, Self.ink)
+                            draw(ctx, String(text[text.index(after: cut.lowerBound)...]), inside.offsetBy(dx: 0, dy: -h * 0.24), size * 0.85, true, Self.ink)
+                        } else {
+                            draw(ctx, text, inside, size, bold || i == widths.count - 1, Self.ink)
+                        }
                         if !rtl { x += w }
                     }
                 }

@@ -11,6 +11,10 @@ permissions:
 jobs:
   ui-test:
     runs-on: xcode-27
+    strategy:
+      fail-fast: false
+      matrix:
+        lang: [ar, en]
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v6
@@ -42,15 +46,15 @@ jobs:
           xcodebuild build-for-testing -project ios/GradalScan.xcodeproj -scheme GradalScan -configuration Debug \
             -destination "id=$UDID" -derivedDataPath ios/build CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= > build.log 2>&1 \
             || { grep -E "error:" build.log | sort -u | head -40; exit 1; }
-      - name: Run the UI tests, Arabic then English (recorded)
+      - name: Run the UI tests in one language (recorded)
         run: |
           set +e
           mkdir -p out
           failed=0
-          for lang in ar en; do
+          for lang in ${{ matrix.lang }}; do
             python tools/phone_check.py serve $lang "out/$lang" > "out/$lang-server.log" 2>&1 &
             server=$!
-            for _ in $(seq 60); do [ -f "out/$lang/case.json" ] && break; sleep 1; done
+            for _ in $(seq 240); do [ -f "out/$lang/case.json" ] && break; sleep 1; done
             cat "out/$lang-server.log"
             xcrun simctl io "$UDID" recordVideo --codec=h264 --force "out/$lang.mov" &
             rec=$!
@@ -68,7 +72,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: simulator-test
+          name: simulator-test-${{ matrix.lang }}
           path: |
             out/*-screens
             out/*.mov

@@ -135,6 +135,7 @@ struct TestView: View {
                                     Text(tr("لم تُصحح", "Not graded")).font(.subheadline).foregroundStyle(.secondary)
                                 }
                             }
+                            .tint(Color.primary)
                         }
                     }
                 }
@@ -168,5 +169,6 @@ struct TestView: View {
                 Text(ratio(fmt(g.earned), fmt(g.possible))).bold().monospacedDigit().foregroundStyle(p >= 60 ? Color.green : Color.red)
             }
         }
+        .tint(Color.primary)
     }
 }
