@@ -1,5 +1,6 @@
 import CryptoKit
 import Foundation
+import os
 import UIKit
 
 enum LinkError: LocalizedError {
@@ -54,6 +55,9 @@ struct Invitation {
 }
 
 enum Network {
+    #if DEBUG
+    private static let trace = Logger(subsystem: "gradal-net", category: "link")
+    #endif
     private static let session: URLSession = {
         let c = URLSessionConfiguration.ephemeral
         c.waitsForConnectivity = false
@@ -91,7 +95,7 @@ enum Network {
         let began = Date.now, data: Data
         do { (data, _) = try await session.data(for: URLRequest(url: url, timeoutInterval: seconds)) } catch {
             #if DEBUG
-            if host == "127.0.0.1" { NSLog("gradal-net: %@ after %.1f s of %.0f: %@", host, Date.now.timeIntervalSince(began), seconds, "\(error)") }
+            if host == "127.0.0.1" { trace.log("\(host, privacy: .public) after \(Date.now.timeIntervalSince(began)) s of \(seconds): \((error as NSError).code)") }
             #endif
             return false
         }
@@ -118,7 +122,7 @@ enum Network {
         var seconds = 3.0
         while true {
             #if DEBUG
-            NSLog("gradal-net: looking, own addresses %@", own().joined(separator: ","))
+            trace.log("looking, own addresses \(own().joined(separator: ","), privacy: .public)")
             #endif
             if let host = await look(known, port, id, seconds) { return host }
             guard Date.now < end, !Task.isCancelled else { return nil }
