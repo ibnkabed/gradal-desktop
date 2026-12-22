@@ -43,6 +43,35 @@ final class GradalScanUITests: XCTestCase {
     private func text(_ s: String) -> XCUIElement { app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", s)).firstMatch }
     private func button(_ s: String) -> XCUIElement { app.buttons.matching(NSPredicate(format: "label CONTAINS %@", s)).firstMatch }
 
+    private func typeCode(_ c: Case) {
+        wait(app.buttons["typeCode"]).tap()
+        let field = wait(app.alerts.textFields.firstMatch)
+        field.tap()
+        _ = app.keyboards.firstMatch.waitForExistence(timeout: 20)
+        field.typeText(c.code)
+        app.alerts.buttons[c.language == "ar" ? "ربط" : "Link"].tap()
+    }
+
+    /// Links fifteen times in a row, each from a fresh start: linking must never depend on luck.
+    func testLinkingAgain() throws {
+        let path = try XCTUnwrap(ProcessInfo.processInfo.environment["GRADAL_CASE"], "TEST_RUNNER_GRADAL_CASE")
+        let c = try JSONDecoder().decode(Case.self, from: Data(contentsOf: URL(fileURLWithPath: path)))
+        var lost: [String] = []
+        for i in 1...15 {
+            app.launchArguments = ["-reset", "-language", c.language, "-AppleLanguages", "(\(c.language))"]
+            app.launch()
+            tab(2)
+            typeCode(c)
+            let start = Date.now
+            if !app.buttons["sync"].waitForExistence(timeout: 60) {
+                shot("lost\(i)")
+                lost.append("\(i) at \(start): " + app.staticTexts.allElementsBoundByIndex.map(\.label).joined(separator: " | "))
+            }
+            app.terminate()
+        }
+        XCTAssert(lost.isEmpty, "not linked: \(lost)")
+    }
+
     func testWholeDay() throws {
         let path = try XCTUnwrap(ProcessInfo.processInfo.environment["GRADAL_CASE"], "TEST_RUNNER_GRADAL_CASE")
         let c = try JSONDecoder().decode(Case.self, from: Data(contentsOf: URL(fileURLWithPath: path)))
@@ -54,12 +83,7 @@ final class GradalScanUITests: XCTestCase {
         // link with the computer
         tab(2)
         shot("link")
-        wait(app.buttons["typeCode"]).tap()
-        let field = wait(app.alerts.textFields.firstMatch)
-        field.tap()
-        _ = app.keyboards.firstMatch.waitForExistence(timeout: 20)
-        field.typeText(c.code)
-        app.alerts.buttons[ar ? "ربط" : "Link"].tap()
+        typeCode(c)
         wait(app.buttons["sync"], 60)
         shot("linked")
 

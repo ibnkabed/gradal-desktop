@@ -4,6 +4,10 @@ name: Simulator test
 
 on:
   workflow_dispatch:
+    inputs:
+      test:
+        description: "testWholeDay, or testLinkingAgain (links fifteen times)"
+        default: testWholeDay
 
 permissions:
   contents: read
@@ -47,6 +51,8 @@ jobs:
             -destination "id=$UDID" -derivedDataPath ios/build CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= > build.log 2>&1 \
             || { grep -E "error:" build.log | sort -u | head -40; exit 1; }
       - name: Run the UI tests in one language (recorded)
+        env:
+          TEST: ${{ inputs.test || 'testWholeDay' }}
         run: |
           set +e
           mkdir -p out
@@ -59,15 +65,15 @@ jobs:
             xcrun simctl io "$UDID" recordVideo --codec=h264 --force "out/$lang.mov" &
             rec=$!
             TEST_RUNNER_GRADAL_CASE="$PWD/out/$lang/case.json" xcodebuild test-without-building -project ios/GradalScan.xcodeproj -scheme GradalScan \
-              -destination "id=$UDID" -derivedDataPath ios/build -resultBundlePath "out/$lang.xcresult" > "out/$lang-test.log" 2>&1 || failed=1
+              -destination "id=$UDID" -derivedDataPath ios/build -only-testing:"GradalScanUITests/GradalScanUITests/$TEST" -resultBundlePath "out/$lang.xcresult" > "out/$lang-test.log" 2>&1 || failed=1
             kill -INT "$rec"; wait "$rec"
             grep -E "Test Case .*(passed|failed)|error:" "out/$lang-test.log" | head -30
             xcrun xcresulttool export attachments --path "out/$lang.xcresult" --output-path "out/$lang-screens"
             python tools/name_screens.py "out/$lang-screens"
-            python tools/phone_check.py check "out/$lang" || failed=1
+            [ "$TEST" != testWholeDay ] || python tools/phone_check.py check "out/$lang" || failed=1
             cat "out/$lang-server.log"
             curl -s -m 10 -w " the server itself: %{http_code} in %{time_total}s\n" http://127.0.0.1:47815/hello
-            xcrun simctl spawn "$UDID" log show --last 12m --style compact --predicate 'process == "GradalScan" AND subsystem BEGINSWITH "com.apple." AND (category CONTAINS "etwork" OR category == "connection" OR category == "Summary" OR eventMessage CONTAINS "47815")' > "out/$lang-network.log" 2>&1
+            xcrun simctl spawn "$UDID" log show --last 25m --style compact --predicate 'process == "GradalScan" AND subsystem BEGINSWITH "com.apple." AND (category CONTAINS "etwork" OR category == "connection" OR category == "Summary" OR eventMessage CONTAINS "47815")' > "out/$lang-network.log" 2>&1
             kill "$server"; sleep 2
           done
           exit $failed
