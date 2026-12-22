@@ -6,6 +6,14 @@ adb shell settings put global hide_error_dialogs 1
 adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 adb install -r android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 adb shell pm grant com.ibnkabed.gradalscan android.permission.CAMERA
+# The app talks over the Wi-Fi itself, and the emulator's Wi-Fi sometimes starts with no way out: wait for one that works.
+wifi_works() { adb shell dumpsys connectivity | grep -E "NetworkAgentInfo.*WIFI" | grep -E "[&: ]VALIDATED" -q; }
+for try in 1 2 3; do
+  for _ in $(seq 20); do wifi_works && break 2; sleep 2; done
+  echo "the emulator's Wi-Fi has no way out: turning it off and on ($try)"
+  adb shell svc wifi disable; sleep 3; adb shell svc wifi enable
+done
+wifi_works && echo "Wi-Fi works" || { echo "the emulator's Wi-Fi never worked: testing over its other network"; adb shell svc wifi disable; sleep 3; }
 for lang in ar en; do
   python tools/phone_check.py serve $lang out/$lang > out/$lang-server.log 2>&1 &
   server=$!
