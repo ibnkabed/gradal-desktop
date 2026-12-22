@@ -8,9 +8,17 @@
 
 **Gradal Desktop** لأجهزة Windows وMac: يكتب أسئلة الاختبار من كتاب المنهج، ويطبع أوراقه، ويحفظ الدرجات ويحللها. ومعه **Gradal Scan** للآيفون والأندرويد: تطبيق خفيف يصحّح الأوراق بالكاميرا، ويجهّز سجل الدرجات، ويزامن كل شيء مع الكمبيوتر. مجاني ومفتوح المصدر، وبالعربية والإنجليزية.
 
-> **هذه نسخة خاصة لمن يعمل على الكمبيوتر.** إن أردت تطبيقًا واحدًا على الجوال يفعل كل شيء بلا كمبيوتر، فهو **Gradal الكامل**: [على HUAWEI AppGallery](https://appgallery.huawei.com/app/C120071553)، أو من [مستودعه](https://github.com/ibnkabed/gradal-app).
-
 [![شاهد Gradal Desktop في مقطع قصير](docs/demo.gif)](https://youtu.be/WdonDtOXY3U)
+
+<p align="center">
+  <a href="https://github.com/ibnkabed/gradal-desktop/releases/latest/download/Gradal-Desktop.exe"><img src="https://img.shields.io/badge/Windows-Gradal%20Desktop-1E7BF5?style=for-the-badge" alt="Gradal Desktop, Windows"></a>
+  &nbsp;
+  <a href="https://github.com/ibnkabed/gradal-desktop/releases/latest/download/Gradal-Desktop-Mac.dmg"><img src="https://img.shields.io/badge/Mac-Gradal%20Desktop-111111?style=for-the-badge&logo=apple&logoColor=white" alt="Gradal Desktop, Mac"></a>
+  &nbsp;
+  <a href="#أي-نسخة-تنزّل"><img src="https://img.shields.io/badge/Gradal%20Scan-iPhone%20%2B%20Android-0f766e?style=for-the-badge" alt="Gradal Scan"></a>
+</p>
+
+> **هذه نسخة خاصة لمن يعمل على الكمبيوتر.** إن أردت تطبيقًا واحدًا على الجوال يفعل كل شيء بلا كمبيوتر، فهو **Gradal الكامل**: [على HUAWEI AppGallery](https://appgallery.huawei.com/app/C120071553)، أو من [مستودعه](https://github.com/ibnkabed/gradal-app).
 
 ## أي نسخة تنزّل؟
 
