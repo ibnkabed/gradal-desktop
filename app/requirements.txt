@@ -1,0 +1,13 @@
+fastapi
+uvicorn
+pywebview
+pystray; sys_platform == "win32"
+pillow
+fpdf2==2.9.0
+uharfbuzz
+pypdfium2
+pypdf
+openpyxl
+cryptography
+segno
+keyring

@@ -1,0 +1,4 @@
+pytest
+httpx
+numpy
+opencv-python-headless

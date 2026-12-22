@@ -1,0 +1,18 @@
+__pycache__/
+.pytest_cache/
+.venv/
+build/
+dist/
+/cloud-artifacts/
+/exports/
+/screens/
+.wrangler/
+site/_dl/
+# Android and iOS build files
+.gradle/
+local.properties
+*.apk
+*.ipa
+*.xcodeproj/
+*.jks
+keystore.properties
