@@ -1,12 +1,13 @@
 """The window: a borderless flyout above the tray icon.
 
-It hides when it loses focus and by a second click on the icon, has no taskbar or Alt+Tab entry,
+It hides when it loses focus, on Escape and by a second click on the icon, has no taskbar or Alt+Tab entry,
 and keeps its page while hidden. Built on pywebview (WebView2).
 """
 from __future__ import annotations
 
 import ctypes
 import logging
+import sys
 import threading
 import time
 import uuid
@@ -31,11 +32,12 @@ def file_types(kind: str) -> tuple[str, ...]:
             "backup": ("Gradal (*.gradal)",)}[kind]
 
 
-user32 = ctypes.WinDLL("user32")
-user32.GetForegroundWindow.restype = user32.GetAncestor.restype = ctypes.c_ssize_t
-user32.GetAncestor.argtypes = [ctypes.c_ssize_t, wintypes.UINT]
-user32.SetForegroundWindow.argtypes = [ctypes.c_ssize_t]
-user32.GetAsyncKeyState.restype = ctypes.c_short
+if sys.platform == "win32":       # the Mac window takes file_types from this module
+    user32 = ctypes.WinDLL("user32")
+    user32.GetForegroundWindow.restype = user32.GetAncestor.restype = ctypes.c_ssize_t
+    user32.GetAncestor.argtypes = [ctypes.c_ssize_t, wintypes.UINT]
+    user32.SetForegroundWindow.argtypes = [ctypes.c_ssize_t]
+    user32.GetAsyncKeyState.restype = ctypes.c_short
 
 
 def take_focus(hwnd: int) -> None:
@@ -182,6 +184,8 @@ class Flyout:
         if self._looks <= OPENING_LOOKS and pressed():
             self._looks = OPENING_LOOKS + 1
         if front == hwnd or user32.GetAncestor(front, 3) == hwnd:      # GA_ROOTOWNER: a dialog of its own
+            if not self._owned:
+                self._focus_page()
             self._owned, self._outside = True, 0
             return
         if self._in_dialog:
@@ -203,6 +207,13 @@ class Flyout:
             self.native.Hide()
         except Exception:  # noqa: BLE001
             log.exception("auto hide")
+
+    def _focus_page(self) -> None:
+        """The page takes the keyboard: without it a shown window ignores Escape until it is clicked."""
+        try:
+            self.native.browser.webview.Focus()
+        except Exception:  # noqa: BLE001
+            log.exception("page focus")
 
     # ---------- actions (any thread) ----------
     def _invoke(self, action) -> None:
@@ -229,6 +240,7 @@ class Flyout:
             self._owned, self._looks, self._outside, self._front = False, 0, 0, 0
             pressed()                  # forgets the click that opened it
             take_focus(self.native.Handle.ToInt64())
+            self._focus_page()
             self._watch.Start()
         self._invoke(_show)
 

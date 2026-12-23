@@ -1,0 +1,38 @@
+name: Windows
+
+# Runs the tests on a Windows machine, then opens the real window there and checks that it stays open when another
+# program takes the focus for a moment, and hides on Escape and on a click outside it (tools/flyout_check.py).
+on:
+  workflow_dispatch:
+  push:
+    branches: ["window-check*"]
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install the Python packages
+        run: python -m pip install -r "app/requirements.txt" pytest httpx pillow
+
+      - name: Run the tests
+        working-directory: app
+        run: python -m pytest -q tests
+      - name: The window opens, stays and hides
+        shell: pwsh
+        env:
+          GRADAL_DATA: ${{ runner.temp }}/data
+          GRADAL_DOCUMENTS: ${{ runner.temp }}/documents
+          GRADAL_KEYS: memory
+        run: python tools/flyout_check.py "Gradal Desktop" "${{ runner.temp }}/window" -- python app/main.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: window
+          path: ${{ runner.temp }}/window
