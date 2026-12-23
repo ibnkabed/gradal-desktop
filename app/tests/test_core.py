@@ -268,3 +268,12 @@ def test_every_message_has_both_languages(service):
     lang.set_language("en")
     with pytest.raises(UserError, match="Write the test's name"):
         service.do_quiz_save({"questionCount": 10})
+
+
+def test_window_module_loads_on_a_mac():
+    """mac/main.py takes file_types from gd.flyout, so nothing Windows-only may run when it is imported."""
+    import subprocess
+    import sys
+    code = ("import ctypes, sys; sys.platform = 'darwin'; ctypes.__dict__.pop('WinDLL', None); "
+            "from gd.flyout import file_types; assert file_types('pdf') == ('PDF (*.pdf)',)")
+    subprocess.run([sys.executable, "-c", code], check=True)
