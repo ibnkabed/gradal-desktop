@@ -19,7 +19,7 @@ jobs:
           python-version: "3.12"
 
       - name: Install the Python packages
-        run: python -m pip install -r "app/requirements.txt" pytest httpx pillow
+        run: python -m pip install -r app/requirements.txt -r app/requirements-dev.txt
 
       - name: Run the tests
         working-directory: app
