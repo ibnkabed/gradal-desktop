@@ -13,6 +13,7 @@ LEAVE_OUT = ("pytest", "IPython", "tkinter", "numpy", "cv2", "matplotlib", "play
 
 
 def main() -> None:
+    subprocess.run([sys.executable, str(ROOT / "ci" / "version_guard.py"), "build", "Desktop"], check=True)
     subprocess.run([
         sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean", "--onefile", "--windowed", "--name", "Gradal-Desktop",
         "--icon", str(SRC / "assets" / "app.ico"), "--version-file", str(ROOT / "tools" / "version_info.txt"),

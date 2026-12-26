@@ -14,8 +14,9 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v6
-      - name: Number this build
-        run: /usr/libexec/PlistBuddy -c "Set :CFBundleVersion ${{ github.run_number }}" ios/GradalScan/Info.plist
+      - name: Number this build (CFBundleVersion = Info.plist base + minutes since 2026)
+        # Never lowered, never reused, whichever service or workflow builds it. The visible version is raised by hand.
+        run: python3 ci/version_guard.py number ios/GradalScan/Info.plist
       - name: Generate the Xcode project
         run: |
           command -v xcodegen || brew install xcodegen
@@ -31,6 +32,7 @@ jobs:
           set -euo pipefail
           mkdir -p dist/Payload
           cp -R build/Build/Products/Release-iphoneos/GradalScan.app dist/Payload/
+          python3 ci/version_guard.py verify dist/Payload/GradalScan.app/Info.plist iPhone
           (cd dist && zip -qry Gradal-Scan-iPhone.ipa Payload && rm -rf Payload && shasum -a 256 Gradal-Scan-iPhone.ipa | tee Gradal-Scan-iPhone.ipa.sha256)
           ls -l dist
       - uses: actions/upload-artifact@v4

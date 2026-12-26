@@ -1,0 +1,24 @@
+{
+  "Desktop": {
+    "version": [
+      ["app/gd/paths.py", "(?m)^VERSION = \"([^\"]+)\""],
+      ["tools/version_info.txt", "filevers=\\(([^)]+)\\)"],
+      ["tools/version_info.txt", "prodvers=\\(([^)]+)\\)"],
+      ["tools/version_info.txt", "'FileVersion', '([^']+)'"],
+      ["tools/version_info.txt", "'ProductVersion', '([^']+)'"]
+    ],
+    "paths": ["app", "mac", "shared", "tools/build_windows.py", "tools/version_info.txt"]
+  },
+  "iPhone": {
+    "version": [
+      ["ios/GradalScan/Info.plist", "CFBundleShortVersionString</key>\\s*<string>([^<]+)"]
+    ],
+    "paths": ["ios/GradalScan", "shared"]
+  },
+  "Android": {
+    "version": [
+      ["android/app/build.gradle.kts", "versionName = \"([^\"]+)\""]
+    ],
+    "paths": ["android/app/src", "android/app/build.gradle.kts", "shared"]
+  }
+}

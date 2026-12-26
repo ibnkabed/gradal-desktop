@@ -32,11 +32,13 @@ def build_app() -> None:
         "--distpath", str(DIST), "--workpath", str(WORK), "--specpath", str(WORK), str(MAC / "main.py"),
     ], check=True, cwd=MAC)
     info = BUNDLE / "Contents" / "Info.plist"
-    for key, value in (("CFBundleShortVersionString", VERSION), ("CFBundleVersion", VERSION), ("LSMinimumSystemVersion", "12.0"),
+    for key, value in (("CFBundleShortVersionString", VERSION), ("LSMinimumSystemVersion", "12.0"),
                        ("NSHumanReadableCopyright", "Copyright (c) 2026 IbnKabed"),
                        ("NSLocalNetworkUsageDescription", "Your phone sends the grades to this computer over your own Wi-Fi.")):
         subprocess.run(["plutil", "-replace", key, "-string", value, str(info)], check=True)
     shutil.copy(REPO / "LICENSE", BUNDLE / "Contents" / "Resources" / "LICENSE.txt")
+    # A new build number each time, written before the signature.
+    subprocess.run([sys.executable, str(REPO / "ci" / "version_guard.py"), "number", str(info)], check=True)
     subprocess.run(["codesign", "--force", "--deep", "--sign", "-", str(BUNDLE)], check=True)   # ad hoc
 
 
