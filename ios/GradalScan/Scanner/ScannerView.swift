@@ -49,15 +49,19 @@ final class ScannerModel: ObservableObject {
             await MainActor.run {
                 switch outcome {
                 case let .read(read, jpeg): self.accept(read, jpeg)
-                case let .unknown(code): self.status = Self.unknown(code)
+                case let .unknown(code): self.status = self.unknown(code)
                 case .nothing: self.status = tr("لم أجد ورقة إجابة في الصورة. صوّر الورقة كاملة بزواياها الأربع.", "No answer sheet in this picture. Take the whole sheet with its four corners.")
                 }
             }
         }
     }
 
-    private static func unknown(_ code: Int) -> String {
-        tr("اختبار هذه الورقة (\(code)) ليس في الجوال. زامن مع الكمبيوتر.", "This paper's test (\(code)) is not on the phone. Sync with the computer.")
+    /// The codes of question papers, whose student is chosen first.
+    var paperCodes = Set<Int>()
+
+    private func unknown(_ code: Int) -> String {
+        paperCodes.contains(code) ? tr("هذه ورقة أسئلة. اخرج واختر «ورقة الأسئلة» ثم الطالب.", "This is a question paper. Go back and choose “Question paper”, then the student.")
+            : tr("اختبار هذه الورقة (\(code)) ليس في الجوال. زامن مع الكمبيوتر.", "This paper's test (\(code)) is not on the phone. Sync with the computer.")
     }
 
     private func convert(_ corners: [CGPoint], _ size: CGSize) -> [CGPoint] {
@@ -66,7 +70,7 @@ final class ScannerModel: ObservableObject {
     }
 
     private func accept(_ read: SheetRead, _ jpeg: Data?) {
-        guard let made = onAccept?(read, jpeg) else { status = Self.unknown(read.quizCode); return }
+        guard let made = onAccept?(read, jpeg) else { status = self.unknown(read.quizCode); return }
         card = made
         count += 1
         status = Self.next
@@ -81,13 +85,15 @@ final class ScannerModel: ObservableObject {
             status = card == nil ? Self.aim : tr("ضع الورقة التالية", "Place the next paper")
         case let .blocked(code, _, corners, size):
             outline = convert(corners, size)
-            status = Self.unknown(code)
+            status = self.unknown(code)
         case let .seen(corners, size, holding):
             outline = convert(corners, size)
             status = holding ? Self.next : tr("ثبّت الجوال…", "Hold still…")
         case let .accepted(read, jpeg, corners, size):
             outline = convert(corners, size)
             accept(read, jpeg)
+        case .page, .pageDone, .otherQuiz:
+            break                                    // question papers only (PaperScannerModel)
         }
     }
 }
@@ -177,6 +183,7 @@ struct ScannerView: View {
         .onChange(of: store.db.rev) { _, _ in model.camera.grids.set(store.scanGrids) }
         .onAppear {
             model.camera.grids.set(store.scanGrids)
+            model.paperCodes = Set(store.quizzes.flatMap(\.paperSheets).map(\.code))
             model.onAccept = { [store] read, jpeg in store.addScan(read: read, jpeg: jpeg) }
             model.start()
             UIApplication.shared.isIdleTimerDisabled = true
@@ -215,11 +222,11 @@ struct ResultCardView: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            Image(systemName: card.known ? "checkmark.circle.fill" : "questionmark.circle.fill").font(.system(size: 34)).foregroundStyle(card.known ? .green : .orange)
+            Image(systemName: card.known ? "checkmark.circle.fill" : "questionmark.circle.fill").font(.system(size: 34)).foregroundStyle(card.known ? Color.good : Color.warn)
             VStack(alignment: .leading, spacing: 3) {
                 Text(card.name).font(.headline)
                 Text(card.quizName).font(.subheadline).foregroundStyle(.secondary)
-                if card.again { Text(tr("له ورقة سابقة، وتُحتسب هذه.", "He had a paper before; this one counts.")).font(.caption).foregroundStyle(.orange) }
+                if card.again { Text(tr("له ورقة سابقة، وتُحتسب هذه.", "He had a paper before; this one counts.")).font(.caption).foregroundStyle(Color.warn) }
             }
             Spacer()
             VStack(spacing: 2) {

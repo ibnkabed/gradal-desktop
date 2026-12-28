@@ -54,6 +54,26 @@ struct QuizSheet: Codable, Hashable {
     var questionBubbles: [[[Double]]]
 }
 
+/// One printed layout of the self-grading question paper (the computer lays it out): its own barcode code, and where
+/// each question's bubbles sit on which page. A change that moves the bubbles gets a new code, so copies printed
+/// before it are still read at their own places.
+struct PaperSheet: Codable, Hashable {
+    struct Question: Codable, Hashable {
+        var page: Int                // 1-based
+        var bubbles: [[Double]]      // A–D, or true / false -> [x, y] in mm
+    }
+
+    var code: Int
+    var version: Int                 // of shared/paper-layout.json
+    var pages: Int
+    var questions: [Question]
+
+    /// The questions (0-based) of page n (0-based, as the barcode says it).
+    func indices(onPage n: Int) -> [Int] {
+        questions.indices.filter { questions[$0].page == n + 1 }
+    }
+}
+
 struct Quiz: Codable, Identifiable, Hashable {
     var id: String
     var code: Int                 // printed in the sheet's barcode
@@ -66,6 +86,7 @@ struct Quiz: Codable, Identifiable, Hashable {
     var key: [String]             // accepted letters per question; "" = not counted
     var points: [Double]
     var sections: [QuizSection]
+    var paperSheets: [PaperSheet] // the layouts its question paper was printed in, the current one last
     var deleted: Bool
 
     init(from decoder: Decoder) throws {
@@ -81,11 +102,14 @@ struct Quiz: Codable, Identifiable, Hashable {
         sheet = try? c.decode(QuizSheet.self, forKey: .sheet)
         points = (try? c.decode([Double].self, forKey: .points)) ?? []
         sections = (try? c.decode([QuizSection].self, forKey: .sections)) ?? []
+        paperSheets = (try? c.decode([PaperSheet].self, forKey: .paperSheets)) ?? []
         deleted = (try? c.decode(Bool.self, forKey: .deleted)) ?? false
     }
 
     var isArabic: Bool { language == "ar" }
     var sheetReady: Bool { questionCount > 0 && (sheet?.questionBubbles.count ?? 0) >= questionCount }
+    var paperSheet: PaperSheet? { paperSheets.last }
+    var paperReady: Bool { questionCount > 0 && paperSheet?.questions.count == questionCount }
     func point(_ i: Int) -> Double { i < points.count ? points[i] : 1 }
 
     /// Sections inside the questions only.
@@ -103,13 +127,14 @@ struct Scan: Codable, Identifiable, Hashable {
     var edited: Bool
     var hasImage: Bool
     var deleted = false
+    var paperCode: Int?           // graded on the question paper printed in this layout; none for an answer sheet
     // the phone's own marks, never sent
     var waiting = false           // not on the computer yet
     var newImage = false          // its photo is not on the computer yet
     var orphan = false            // its test is no longer on the computer: kept here, not sent again
 
     enum CodingKeys: String, CodingKey {
-        case id, quizId, studentId, gradalId, answers, scannedAt, updatedAt, edited, hasImage, deleted, waiting, newImage, orphan
+        case id, quizId, studentId, gradalId, answers, scannedAt, updatedAt, edited, hasImage, deleted, paperCode, waiting, newImage, orphan
     }
 
     init(quizId: String, studentId: String?, gradalId: String, answers: [String], hasImage: Bool) {
@@ -138,6 +163,7 @@ struct Scan: Codable, Identifiable, Hashable {
         edited = (try? c.decode(Bool.self, forKey: .edited)) ?? false
         hasImage = (try? c.decode(Bool.self, forKey: .hasImage)) ?? false
         deleted = (try? c.decode(Bool.self, forKey: .deleted)) ?? false
+        paperCode = try? c.decode(Int.self, forKey: .paperCode)
         waiting = (try? c.decode(Bool.self, forKey: .waiting)) ?? false
         newImage = (try? c.decode(Bool.self, forKey: .newImage)) ?? false
         orphan = (try? c.decode(Bool.self, forKey: .orphan)) ?? false
@@ -176,6 +202,11 @@ enum Stamp {
 /// shared/sheet-layouts.json, inside the app.
 enum LayoutStore {
     static let shared: SheetLayouts? = Bundle.main.url(forResource: "sheet-layouts", withExtension: "json").flatMap { try? SheetLayouts.load(from: $0) }
+}
+
+/// shared/paper-layout.json, inside the app: the frame of the question paper that is graded itself.
+enum PaperLayoutStore {
+    static let shared: SheetLayouts? = Bundle.main.url(forResource: "paper-layout", withExtension: "json").flatMap { try? SheetLayouts.load(from: $0) }
 }
 
 /// 8, 7.5, 6.25

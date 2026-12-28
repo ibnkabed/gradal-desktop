@@ -163,6 +163,30 @@ final class Store: ObservableObject {
                           percent: Int(percentOf(g.earned, g.possible).rounded()), again: again)
     }
 
+    /// The tests whose question paper can be graded.
+    var paperQuizzes: [Quiz] { quizzes.filter(\.paperReady) }
+
+    /// The test's students in the order of their classes: whoever a question paper may belong to.
+    func paperStudents(_ quiz: Quiz) -> [Student] {
+        let of = classes(of: quiz)
+        var seen = Set<String>()
+        return (of.isEmpty ? classes : of).flatMap { students(in: $0) }.filter { seen.insert($0.id).inserted }
+    }
+
+    /// A question paper, saved once all its pages are read; the teacher chose the student first.
+    func addPaperScan(_ quiz: Quiz, _ student: Student, _ answers: [String], _ code: Int, _ jpeg: Data?) -> Scan {
+        var scan = Scan(quizId: quiz.id, studentId: student.id, gradalId: student.gradalId, answers: answers, hasImage: false)
+        scan.paperCode = code
+        if let jpeg, (try? jpeg.write(to: imageURL(scan.id), options: .atomic)) != nil {
+            scan.hasImage = true
+            scan.newImage = true
+        }
+        db.scans.append(scan)
+        save()
+        syncSoon(after: 3)
+        return scan
+    }
+
     /// A paper entered by hand, saved with its first answers.
     func newScan(_ quiz: Quiz, _ student: Student) -> Scan {
         Scan(quizId: quiz.id, studentId: student.id, gradalId: student.gradalId, answers: Array(repeating: "", count: quiz.questionCount), hasImage: false)
@@ -256,6 +280,7 @@ final class Store: ObservableObject {
         var out: [String: Any] = ["id": s.id, "quizId": s.quizId, "gradalId": s.gradalId, "answers": s.answers, "scannedAt": s.scannedAt,
                                   "updatedAt": s.updatedAt, "edited": s.edited, "deleted": s.deleted]
         if let id = s.studentId { out["studentId"] = id }
+        if let code = s.paperCode { out["paperCode"] = code }
         if s.newImage, let data = try? Data(contentsOf: imageURL(s.id)) { out["image"] = data.base64EncodedString() }
         return out
     }
@@ -314,7 +339,7 @@ final class Store: ObservableObject {
         return CGImageSourceCreateImageAtIndex(source, 0, nil)
     }
 
-    func gradedPage(_ scan: Scan, _ quiz: Quiz) -> GradedPage.Page {
+    private func gradedPage(_ scan: Scan, _ quiz: Quiz) -> GradedPage.Page {
         let bubbles = quiz.sheet?.questionBubbles ?? [], earned = Grading.perQuestion(quiz, answers: scan.answers), g = grade(scan, quiz)
         return GradedPage.Page(
             image: photo(scan.id),
@@ -324,6 +349,29 @@ final class Store: ObservableObject {
             },
             earned: g.earned, possible: g.possible, scoreLabel: quiz.isArabic ? "الدرجة" : "Score",
             noImage: quiz.isArabic ? "أُدخلت هذه الورقة يدويًا" : "This paper was entered by hand")
+    }
+
+    /// The pages of the paper's correction copy: one, or a question paper's own pages.
+    func gradedPages(_ scan: Scan, _ quiz: Quiz) -> [GradedPage.Page] {
+        let whole = gradedPage(scan, quiz)
+        guard let sheet = quiz.paperSheets.first(where: { $0.code == scan.paperCode }) else { return [whole] }
+        return (0..<max(sheet.pages, 1)).map { n in
+            var page = whole
+            page.image = whole.image.flatMap { ReviewImage.part($0, n, of: max(sheet.pages, 1)) }
+            page.noImage = quiz.isArabic ? "صورة هذه الورقة غير متاحة" : "No photo of this paper"
+            page.questions = sheet.indices(onPage: n).filter { $0 < whole.questions.count }.map { i in
+                var q = whole.questions[i]
+                q.bubbles = sheet.questions[i].bubbles
+                return q
+            }
+            page.place = n == 0 ? .questionPaperFirst : .questionPaperNext
+            return page
+        }
+    }
+
+    /// The correction copy for the screen, a question paper's pages under each other.
+    func gradedImage(_ scan: Scan, _ quiz: Quiz) -> CGImage? {
+        GradedPage.column(gradedPages(scan, quiz).compactMap { GradedPage.image($0, bubbleRadiusMm: bubbleRadius) })
     }
 
     var bubbleRadius: Double { (LayoutStore.shared?.bubbleDiameterMm ?? 3.6) / 2 }

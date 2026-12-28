@@ -83,7 +83,7 @@ class GradeTable(val title: String, val subtitle: String, val footer: String, va
     }
 
     private companion object {
-        val INK = Color.rgb(18, 23, 41); val SOFT = Color.rgb(97, 107, 128); val LINE = Color.rgb(184, 191, 204); val HEAD = Color.rgb(252, 237, 219); val BAND = Color.rgb(248, 249, 251)
+        val INK = Color.rgb(18, 23, 41); val SOFT = Color.rgb(97, 107, 128); val LINE = Color.rgb(184, 191, 204); val HEAD = Color.rgb(224, 242, 234); val BAND = Color.rgb(248, 249, 251)
     }
 }
 

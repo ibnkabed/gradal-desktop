@@ -8,6 +8,13 @@ final class GradalScanUITests: XCTestCase {
         let language, code, photo, quiz, className, student, hand, fix: String
         let handTaps: [String]
         let right: Int
+        let long: Long
+
+        struct Long: Decodable {
+            let quiz, student: String
+            let photos: [String]
+            let right: Int
+        }
     }
 
     private let app = XCUIApplication()
@@ -76,7 +83,7 @@ final class GradalScanUITests: XCTestCase {
         let path = try XCTUnwrap(ProcessInfo.processInfo.environment["GRADAL_CASE"], "TEST_RUNNER_GRADAL_CASE")
         let c = try JSONDecoder().decode(Case.self, from: Data(contentsOf: URL(fileURLWithPath: path)))
         let ar = c.language == "ar"
-        app.launchArguments = ["-reset", "-language", c.language, "-photo", c.photo, "-AppleLanguages", "(\(c.language))"]
+        app.launchArguments = ["-reset", "-language", c.language, "-photo", c.photo, "-pages", c.long.photos.joined(separator: ","), "-AppleLanguages", "(\(c.language))"]
         app.launch()
         shot("start")
 
@@ -92,6 +99,9 @@ final class GradalScanUITests: XCTestCase {
         wait(text(c.quiz))
         shot("tests")
         wait(app.buttons["scan"]).tap()
+        wait(app.buttons["waySheet"])
+        shot("which-paper")
+        app.buttons["waySheet"].tap()
         let result = wait(app.buttons["result"], 40)
         XCTAssertTrue(result.label.contains(c.student), result.label)
         shot("graded")
@@ -105,6 +115,30 @@ final class GradalScanUITests: XCTestCase {
         shot("answers")
         app.buttons[ar ? "حفظ" : "Save"].tap()
         wait(app.buttons[ar ? "إغلاق" : "Close"].firstMatch).tap()
+
+        // a question paper: the test, the student, then its pages
+        wait(app.buttons["scan"]).tap()
+        wait(app.buttons["wayPaper"]).tap()
+        let long = wait(app.collectionViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", c.long.quiz)).firstMatch)
+        Thread.sleep(forTimeInterval: 1)
+        shot("which-test")
+        long.tap()
+        let pupil = button(c.long.student)
+        wait(pupil)
+        shot("whose-paper")
+        reach(pupil).tap()
+        let mark = wait(app.staticTexts["paperMark"], 60)
+        XCTAssertTrue(mark.label.contains("\(c.long.right) / "), mark.label)
+        shot("question-paper")
+        app.buttons["review"].tap()
+        let reviewed = wait(app.staticTexts["grade"])
+        XCTAssertTrue(reviewed.label.contains("\(c.long.right) / "), reviewed.label)
+        Thread.sleep(forTimeInterval: 1.5)
+        shot("question-paper-marks")
+        app.navigationBars.buttons[ar ? "إغلاق" : "Close"].firstMatch.tap()
+        wait(app.buttons["closePick"])
+        shot("whose-next")
+        app.buttons["closePick"].tap()
 
         // the test: a paper entered by hand
         wait(text(c.quiz)).tap()

@@ -34,6 +34,7 @@ struct StudentsView: View {
                             }
                         }
                     }
+                    .flat()
                     .searchable(text: $search, prompt: tr("بحث باسم الطالب أو رقمه", "Search by name or number"))
                     .refreshable { await store.sync() }
                 }
@@ -70,13 +71,14 @@ struct StudentView: View {
                             }
                             Spacer()
                             Text(ratio(fmt(g.earned), fmt(g.possible))).bold().monospacedDigit()
-                                .foregroundStyle(percentOf(g.earned, g.possible) >= 60 ? Color.green : Color.red)
+                                .foregroundStyle(percentOf(g.earned, g.possible) >= 60 ? Color.good : Color.bad)
                         }
                     }
                     .tint(Color.primary)
                 }
             }
         }
+        .flat()
         .navigationTitle(student.name).navigationBarTitleDisplayMode(.inline)
         .sheet(item: $paper) { scan in NavigationStack { PaperView(scan: scan) } }
     }

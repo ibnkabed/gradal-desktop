@@ -26,7 +26,7 @@ struct GradeTable {
     }
 
     private static let line = CGColor(srgbRed: 0.72, green: 0.75, blue: 0.8, alpha: 1)
-    private static let head = CGColor(srgbRed: 0.99, green: 0.93, blue: 0.86, alpha: 1)
+    private static let head = CGColor(srgbRed: 0.878, green: 0.949, blue: 0.918, alpha: 1)
     private static let band = CGColor(srgbRed: 0.975, green: 0.978, blue: 0.985, alpha: 1)
     private static let ink = CGColor(srgbRed: 0.07, green: 0.09, blue: 0.16, alpha: 1)
     private static let soft = CGColor(srgbRed: 0.38, green: 0.42, blue: 0.5, alpha: 1)
@@ -191,7 +191,7 @@ extension Store {
     func gradedPapers(_ quiz: Quiz) -> Data {
         let order = Dictionary(classes(of: quiz).flatMap { students(in: $0) }.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { a, _ in a })
         let scans = countedScans(quiz).sorted { (order[$0.studentId ?? ""] ?? .max, $0.gradalId) < (order[$1.studentId ?? ""] ?? .max, $1.gradalId) }
-        return GradedPage.pdf(scans.map { gradedPage($0, quiz) }, bubbleRadiusMm: bubbleRadius)
+        return GradedPage.pdf(scans.flatMap { gradedPages($0, quiz) }, bubbleRadiusMm: bubbleRadius)
     }
 
     /// Writes a file to send, named for the teacher.

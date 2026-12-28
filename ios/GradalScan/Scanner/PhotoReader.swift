@@ -21,6 +21,15 @@ enum PhotoReader {
         return drawn ? GrayImage(width: w, height: h, pixels: pixels) : nil
     }
 
+    /// One page of a question paper: its questions' marks and its review copy; nil when it is no page of `target`.
+    static func page(_ image: UIImage, _ target: PaperTarget) -> (SheetRead, GrayImage)? {
+        guard let layouts = PaperLayoutStore.shared, let gray = gray(image), let found = SheetReader.locate(gray, layouts),
+              let pages = target.layouts[found.code], found.version < pages.count else { return nil }
+        let rows = pages[found.version]
+        return (SheetReader.readBubbles(gray, layouts, found, questionCount: rows.count, questionBubbles: rows),
+                ReviewImage.warp(gray, found.h, widthMm: layouts.page.widthMm, heightMm: layouts.page.heightMm))
+    }
+
     enum Outcome { case read(SheetRead, Data?), unknown(Int), nothing }
 
     static func read(_ image: UIImage, _ grids: [Int: ScanGrid]) -> Outcome {

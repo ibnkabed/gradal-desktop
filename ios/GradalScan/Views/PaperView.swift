@@ -34,7 +34,7 @@ struct PaperView: View {
 
     private func draw() {
         guard let quiz = store.quiz(scan.quizId), store.imageHere(scan.id),
-              let cg = GradedPage.image(store.gradedPage(scan, quiz), bubbleRadiusMm: store.bubbleRadius) else { return }
+              let cg = store.gradedImage(scan, quiz) else { return }
         image = UIImage(cgImage: cg)
     }
 
@@ -49,7 +49,7 @@ struct PaperView: View {
                     }
                     Spacer()
                     Text(ratio(fmt(g.earned), fmt(g.possible))).font(.title2.bold()).monospacedDigit()
-                        .foregroundStyle(percentOf(g.earned, g.possible) >= 60 ? Color.green : Color.red).accessibilityIdentifier("grade")
+                        .foregroundStyle(percentOf(g.earned, g.possible) >= 60 ? Color.good : Color.bad).accessibilityIdentifier("grade")
                 }
                 Picker(tr("الطالب", "Student"), selection: $scan.studentId) {
                     Text(tr("غير محدد", "Not set")).tag(String?.none)
@@ -71,6 +71,7 @@ struct PaperView: View {
                     }
             }
         }
+        .flat()
     }
 
     private func row(_ i: Int, _ quiz: Quiz) -> some View {
@@ -87,7 +88,7 @@ struct PaperView: View {
                     } label: {
                         Text(Grading.display(letter, language: quiz.language)).font(.body.bold()).frame(width: 38, height: 38)
                             .background(Circle().fill(on ? Color.primary.opacity(0.85) : Color.gray.opacity(0.13)))
-                            .overlay(Circle().stroke(key.contains(letter) ? Color.green : .clear, lineWidth: 2.5))
+                            .overlay(Circle().stroke(key.contains(letter) ? Color.good : .clear, lineWidth: 2.5))
                             .foregroundStyle(on ? Color(.systemBackground) : .primary)
                     }
                     .buttonStyle(.borderless).accessibilityIdentifier("q\(i + 1)\(letter)")
@@ -97,7 +98,7 @@ struct PaperView: View {
             Spacer(minLength: 0)
             if key.isEmpty { Text(tr("لا يُحتسب", "Not counted")).font(.caption).foregroundStyle(.secondary) } else {
                 let right = Grading.isCorrect(answer: answer, key: key)
-                Image(systemName: right ? "checkmark.circle.fill" : "xmark.circle.fill").foregroundStyle(right ? .green : .red)
+                Image(systemName: right ? "checkmark.circle.fill" : "xmark.circle.fill").foregroundStyle(right ? Color.good : Color.bad)
             }
         }
     }

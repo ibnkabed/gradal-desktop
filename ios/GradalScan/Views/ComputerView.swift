@@ -26,6 +26,7 @@ struct ComputerView: View {
                     Text("Gradal Scan \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "") · Copyright (c) 2026 IbnKabed")
                 }
             }
+            .flat()
             .navigationTitle(tr("الكمبيوتر", "Computer"))
         }
         .sheet(isPresented: $scanning) {
@@ -67,7 +68,7 @@ struct ComputerView: View {
                 Button { scanning = true } label: { Label(tr("مسح الرمز", "Scan the code"), systemImage: "qrcode.viewfinder").font(.headline) }
                 Button { typing = true } label: { Label(tr("كتابة الرمز", "Type the code"), systemImage: "keyboard") }.accessibilityIdentifier("typeCode")
                 if linking { HStack { ProgressView(); Text(tr("يربط الآن…", "Linking…")) } }
-                if !error.isEmpty { Text(error).foregroundStyle(.red) }
+                if !error.isEmpty { Text(error).foregroundStyle(Color.bad) }
             }
             .disabled(linking)
         }
@@ -76,11 +77,11 @@ struct ComputerView: View {
     private func linked(_ computer: Computer) -> some View {
         Group {
             Section {
-                Label { VStack(alignment: .leading) { Text(computer.name).font(.headline); Text(tr("مرتبط", "Linked")).font(.subheadline).foregroundStyle(.green) } }
+                Label { VStack(alignment: .leading) { Text(computer.name).font(.headline); Text(tr("مرتبط", "Linked")).font(.subheadline).foregroundStyle(Color.good) } }
                     icon: { Image(systemName: "desktopcomputer") }
                 LabeledContent(tr("آخر مزامنة", "Last sync"), value: Stamp.shown(computer.lastSync))
                 LabeledContent(tr("بانتظار الإرسال", "Waiting to be sent"), value: store.waiting == 0 ? tr("لا شيء", "Nothing") : papersWord(store.waiting)).accessibilityIdentifier("waiting")
-                if !store.syncError.isEmpty { Text(store.syncError).font(.subheadline).foregroundStyle(.orange) }
+                if !store.syncError.isEmpty { Text(store.syncError).font(.subheadline).foregroundStyle(Color.warn) }
             } footer: { Text(tr("تتزامن الدرجات وحدها كلما كان الجهازان على الشبكة نفسها وGradal Desktop يعمل.", "Grades sync by themselves whenever both are on the same network and Gradal Desktop is running.")) }
             Section {
                 Button { Task { await store.sync() } } label: {

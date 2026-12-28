@@ -16,24 +16,25 @@ struct TestsView: View {
             .navigationTitle(tr("الاختبارات", "Tests"))
             .navigationDestination(for: Quiz.self) { TestView(quizId: $0.id) }
         }
-        .fullScreenCover(isPresented: $scanning) { ScannerView() }
+        .grading($scanning)
     }
 
     private var list: some View {
         List {
             if !store.syncError.isEmpty, store.waiting > 0 {
                 Label(tr("\(papersWord(store.waiting)) بانتظار الكمبيوتر، ومحفوظة في الجوال.", "\(papersWord(store.waiting)) waiting for the computer, safe on this phone."), systemImage: "wifi.slash")
-                    .font(.subheadline).foregroundStyle(.orange)
+                    .font(.subheadline).foregroundStyle(Color.warn)
             }
             ForEach(shown) { quiz in NavigationLink(value: quiz) { TestRow(quiz: quiz) } }
         }
         .searchable(text: $search, prompt: tr("بحث", "Search"))
+        .flat()
         .refreshable { await store.sync() }
         .safeAreaInset(edge: .bottom) {
             Button { scanning = true } label: {
                 Label(tr("تصحيح الأوراق", "Grade papers"), systemImage: "camera.viewfinder").font(.title3.bold()).frame(maxWidth: .infinity).padding(.vertical, 8)
             }
-            .buttonStyle(.borderedProminent).buttonBorderShape(.roundedRectangle(radius: 16)).padding(.horizontal).padding(.vertical, 8).background(.bar)
+            .buttonStyle(.borderedProminent).buttonBorderShape(.roundedRectangle(radius: 15)).padding(.horizontal).padding(.vertical, 8).background(Color.page)
             .accessibilityIdentifier("scan")
         }
     }
@@ -68,8 +69,8 @@ struct TestRow: View {
             }
             Spacer()
             if done > 0 {
-                Text(ratio("\(done)", "\(max(total, done))")).font(.subheadline.bold()).monospacedDigit().foregroundStyle(Color.accentColor)
-                    .padding(.horizontal, 10).padding(.vertical, 5).background(Color.accentColor.opacity(0.13), in: Capsule())
+                Text(ratio("\(done)", "\(max(total, done))")).font(.subheadline.bold()).monospacedDigit().foregroundStyle(Color.accentInk)
+                    .padding(.horizontal, 10).padding(.vertical, 5).background(Color.accentSoft, in: Capsule())
             }
         }
         .padding(.vertical, 3)
@@ -92,7 +93,7 @@ struct TestView: View {
         }
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $paper) { scan in NavigationStack { PaperView(scan: scan) } }
-        .fullScreenCover(isPresented: $scanning) { ScannerView() }
+        .grading($scanning, quizId: quizId)
     }
 
     private func content(_ quiz: Quiz) -> some View {
@@ -142,12 +143,13 @@ struct TestView: View {
             }
         }
         .navigationTitle(quiz.name)
+        .flat()
         .refreshable { await store.sync() }
         .safeAreaInset(edge: .bottom) {
             Button { scanning = true } label: {
-                Label(tr("تصحيح الأوراق", "Grade papers"), systemImage: "camera.viewfinder").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6)
+                Label(tr("تصحيح الأوراق", "Grade papers"), systemImage: "camera.viewfinder").font(.title3.bold()).frame(maxWidth: .infinity).padding(.vertical, 6)
             }
-            .buttonStyle(.borderedProminent).buttonBorderShape(.roundedRectangle(radius: 16)).padding(.horizontal).padding(.vertical, 8).background(.bar)
+            .buttonStyle(.borderedProminent).buttonBorderShape(.roundedRectangle(radius: 15)).padding(.horizontal).padding(.vertical, 8).background(Color.page)
         }
     }
 
@@ -164,9 +166,9 @@ struct TestView: View {
         return Button { paper = scan } label: {
             HStack {
                 Text(name).foregroundStyle(.primary)
-                if scan.waiting { Image(systemName: "clock").font(.caption).foregroundStyle(.orange).accessibilityLabel(tr("بانتظار الكمبيوتر", "Waiting for the computer")) }
+                if scan.waiting { Image(systemName: "clock").font(.caption).foregroundStyle(Color.warn).accessibilityLabel(tr("بانتظار الكمبيوتر", "Waiting for the computer")) }
                 Spacer()
-                Text(ratio(fmt(g.earned), fmt(g.possible))).bold().monospacedDigit().foregroundStyle(p >= 60 ? Color.green : Color.red)
+                Text(ratio(fmt(g.earned), fmt(g.possible))).bold().monospacedDigit().foregroundStyle(p >= 60 ? Color.good : Color.bad)
             }
         }
         .tint(Color.primary)
