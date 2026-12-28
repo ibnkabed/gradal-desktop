@@ -15,7 +15,7 @@ import zipfile
 from datetime import date, timedelta
 from pathlib import Path
 
-from . import books, exam, grading, lang, lessons, paper, paths, priority, reports, roster, sheet_layout, sheets, skills
+from . import books, corrected, exam, graded_paper, grading, lang, lessons, paper, paths, priority, reports, roster, sheet_layout, sheets, skills
 from .ai import AI, PROVIDERS
 from .lang import UserError, tr
 from .store import Store, iso, new_id, now_dt, now_iso, parse_time, valid_id
@@ -53,6 +53,7 @@ class Service:
                 store.settings.update(schoolLines=[""] * 4, ministryLogo=False)
             store.save()
         lang.set_language(store.settings["language"])
+        self._lay_out_papers()
         self.sync = Sync(self)
 
     # ---------- helpers ----------
@@ -68,11 +69,24 @@ class Service:
 
     def _new_code(self) -> int:
         import secrets
-        used = {q.get("code") for q in self.store.data["quizzes"]}
+        used = {q.get("code") for q in self.store.data["quizzes"]} | {s["code"] for q in self.store.data["quizzes"] for s in q.get("paperSheets") or []}
         while True:
             code = 1000 + secrets.randbelow(9000)
             if code not in used or len(used) >= 8900:
                 return code
+
+    def _lay_out_papers(self) -> None:
+        """Tests written before the self-grading paper, or printed in an older layout, get today's."""
+        changed = False
+        for q in self.store.all("quizzes"):
+            asked = (q.get("paper") or {}).get("questions")
+            sheets_now = q.get("paperSheets") or []
+            if asked and ("paperSheets" not in q or (sheets_now and sheets_now[-1]["version"] != graded_paper.layout()["version"])):
+                q["paperSheets"] = graded_paper.sheets_of(q, asked, sheets_now, self._new_code)
+                self.store.touch(q)
+                changed = True
+        if changed:
+            self.store.save()
 
     def _class_names(self, quiz: dict) -> list[str]:
         by = {c["id"]: c["name"] for c in self.store.all("classes")}
@@ -112,7 +126,7 @@ class Service:
             ids = set(q.get("classIds") or [])
             quizzes.append({"id": q["id"], "code": q["code"], "name": q["name"], "date": q["date"], "language": q["language"],
                             "folder": q.get("folder") or "", "questions": q["questionCount"], "draft": bool(q.get("draft")),
-                            "written": bool(q.get("paper")), "classes": self._class_names(q), "classIds": q.get("classIds") or [],
+                            "written": bool(q.get("paper")), "selfGraded": bool(q.get("paperSheets")), "classes": self._class_names(q), "classIds": q.get("classIds") or [],
                             "papers": len(papers), "unknown": sum(not p.get("studentId") for p in papers),
                             "students": sum(bool(ids & set(x["classIds"])) for x in active), "year": self._year_of(q),
                             "createdAt": q.get("createdAt") or ""})
@@ -131,7 +145,7 @@ class Service:
     # ---------- tests ----------
     def do_quiz(self, body: dict) -> dict:
         q = self._quiz(body)
-        return {"quiz": {k: v for k, v in q.items() if k != "sheet"}}
+        return {"quiz": {k: v for k, v in q.items() if k not in ("sheet", "paperSheets")}}
 
     def clean_quiz(self, raw: dict, old: dict | None) -> dict:
         """A test as the window sends it, checked, with its sheet computed. Its papers keep their meaning: once one is
@@ -199,6 +213,7 @@ class Service:
                 "folder": skills.squash(raw.get("folder", old.get("folder")))[:40], "deleted": False}
         if questions:
             quiz["paper"] = {**(old.get("paper") or {}), "questions": questions}
+            quiz["paperSheets"] = graded_paper.sheets_of(quiz, (old.get("paper") or {}).get("questions"), old.get("paperSheets") or [], self._new_code)
         if old.get("draft"):
             quiz["draft"] = True
         if old.get("updatedAt"):
@@ -461,9 +476,13 @@ class Service:
         scan = self._scan(body.get("id"))
         q = self._quiz({"id": scan["quizId"]})
         path = self.store.image_path(scan["id"])
-        image = base64.b64encode(path.read_bytes()).decode() if scan.get("hasImage") and path.exists() else ""
+        image, pages = "", 0
+        if scan.get("hasImage") and path.exists():
+            data = corrected.make(q, [(scan, path.read_bytes())])
+            pages = books.page_count(data)
+            image = base64.b64encode(books.page_png(data, _int(body.get("page")), 1100)).decode()
         earned, possible = grading.grade(q, scan)
-        return {"scan": {k: v for k, v in scan.items() if k != "rev"}, "image": image, "key": q["key"], "language": q["language"], "earned": earned, "possible": possible}
+        return {"scan": {k: v for k, v in scan.items() if k != "rev"}, "image": image, "pages": pages, "key": q["key"], "language": q["language"], "earned": earned, "possible": possible}
 
     def do_scan_save(self, body: dict) -> dict:
         """Corrected answers or another student for a paper, or a new paper typed by hand (no id)."""
@@ -529,6 +548,19 @@ class Service:
             if body.get("preview"):
                 people, blanks = people[:1], 0 if people else 1
             return tr("أوراق الإجابة", "Answer sheets") + ".pdf", sheets.make(q, settings, people, blanks)
+        if kind == "graded":
+            code = ((q.get("paperSheets") or [None])[-1] or {}).get("code")
+            made = graded_paper.make(q, settings, code) if code else None
+            if not made:
+                raise UserError(tr("لا تتسع ورقة الأسئلة للتصحيح لهذا الاختبار: اطبع الأسئلة وورقة الإجابة", "This test is too long for the self-grading paper: print the questions and the answer sheets"))
+            return tr("ورقة الأسئلة للتصحيح", "Self-grading question paper") + ".pdf", made[0]
+        if kind == "corrected":
+            papers = [p for p in self._papers(q, str(body.get("classId") or ""))]
+            papers.sort(key=lambda p: (not p["student"], (p["student"] or {}).get("gradalId") or "", (p["student"] or {}).get("name") or ""))
+            if not papers:
+                raise UserError(tr("لا أوراق مصححة بعد", "No graded papers yet"))
+            photos = ((p["scan"], self.store.image_path(p["scan"]["id"])) for p in papers)
+            return tr("الأوراق المصححة", "Corrected papers") + ".pdf", corrected.make(q, [(s, f.read_bytes() if s.get("hasImage") and f.exists() else None) for s, f in photos])
         if kind == "key":
             return tr("مفتاح الإجابة", "Answer key sheet") + ".pdf", sheets.key_sheet(q, settings)
         if kind in ("paper", "model"):
@@ -755,6 +787,9 @@ class Service:
                         "answers": self._answers(raw.get("answers"), quiz["questionCount"]), "scannedAt": time_of(raw.get("scannedAt")),
                         "edited": bool(raw.get("edited")), "hasImage": bool((old or {}).get("hasImage")), "deleted": bool(raw.get("deleted")),
                         "updatedAt": time_of(raw.get("updatedAt")), "device": device["id"]}
+                printed = _int(raw.get("paperCode")) or (old or {}).get("paperCode")
+                if printed:                               # a question paper: which printed layout its photo shows
+                    scan["paperCode"] = printed
                 if not scan["deleted"]:
                     self._link_student(scan, quiz)
                 if raw.get("image"):

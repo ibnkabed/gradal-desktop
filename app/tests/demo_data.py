@@ -2,7 +2,7 @@
 import io
 import random
 
-from gd import ai, books, sheets
+from gd import ai, books, graded_paper, sheets
 from gd.pdf import Page
 from gd.store import iso, new_id, now_dt
 
@@ -61,6 +61,25 @@ def page_image(service, quiz, student, class_name, answers) -> bytes:
     return out.getvalue()
 
 
+def paper_image(service, quiz, answers) -> bytes:
+    """A question paper as the phone sends it: its pages under each other, the student's circles filled."""
+    from PIL import Image, ImageDraw
+    sheet = quiz["paperSheets"][-1]
+    pdf, _ = graded_paper.make(quiz, service.store.settings, sheet["code"])
+    pages = [Image.open(io.BytesIO(books.page_png(pdf, n, 1000))).convert("RGB") for n in range(sheet["pages"])]
+    k = 1000 / 210
+    for q, a in zip(sheet["questions"], answers):
+        for c in a:
+            x, y = q["bubbles"]["ABCD".index(c)]
+            ImageDraw.Draw(pages[q["page"] - 1]).ellipse([(x - 1.9) * k, (y - 1.9) * k, (x + 1.9) * k, (y + 1.9) * k], fill=(45, 50, 66))
+    tall = Image.new("RGB", (pages[0].width, sum(i.height for i in pages)))
+    for n, i in enumerate(pages):
+        tall.paste(i, (0, n * i.height))
+    out = io.BytesIO()
+    tall.save(out, "JPEG", quality=70)
+    return out.getvalue()
+
+
 def book(language: str) -> bytes:
     p = Page()
     for i in range(24):
@@ -103,7 +122,9 @@ def fill(service, language: str = "ar", graded: bool = True) -> dict:
                 if i < 3:
                     path = s.image_path(scan["id"])
                     path.parent.mkdir(parents=True, exist_ok=True)
-                    path.write_bytes(page_image(service, quiz, st, c["name"], answers))
+                    if k:                                 # the term's test is graded on its question paper
+                        scan["paperCode"] = quiz["paperSheets"][-1]["code"]
+                    path.write_bytes(paper_image(service, quiz, answers) if k else page_image(service, quiz, st, c["name"], answers))
                 s.put("scans", scan)
     s.save()
     return ids

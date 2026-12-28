@@ -103,7 +103,7 @@ class MacWindow:
     def run(self) -> None:
         import webview
         self.window = webview.create_window(APP_NAME, self.url, width=WIDTH, height=HEIGHT, resizable=True, min_size=(460, 640),
-                                            minimized=self.start_hidden, background_color="#07141f", text_select=True)
+                                            minimized=self.start_hidden, background_color="#f3f5f4", text_select=True)
         self.window.events.closing += self._closing
         if os.environ.get("GRADAL_PICTURE"):
             self.window.events.loaded += lambda: threading.Thread(target=self._picture, args=(os.environ["GRADAL_PICTURE"],), daemon=True).start()

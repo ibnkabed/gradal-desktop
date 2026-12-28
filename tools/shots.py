@@ -1,8 +1,9 @@
 """Opens every page of the window in a browser with the invented data (tools/demo.py), checks that nothing overflows
 or fails, and saves a picture of each.
 
-    python tools/shots.py <folder> [ar|en] [scale]
+    python tools/shots.py <folder> [ar|en] [scale] [light|dark]
 """
+import os
 import subprocess
 import sys
 import time
@@ -13,7 +14,8 @@ from playwright.sync_api import sync_playwright
 
 OUT, LANGUAGE = Path(sys.argv[1]), sys.argv[2] if len(sys.argv) > 2 else "ar"
 SCALE = float(sys.argv[3]) if len(sys.argv) > 3 else 1.5
-PORT = 8791 if LANGUAGE == "ar" else 8792
+LOOK = sys.argv[4] if len(sys.argv) > 4 else "light"
+PORT = 8791 + (LANGUAGE != "ar") + 2 * (LOOK == "dark")
 OUT.mkdir(parents=True, exist_ok=True)
 CHECK = """() => { const m = document.querySelector('#main'), r = m.getBoundingClientRect(), bad = [];
   if (m.scrollHeight > m.clientHeight + 1) bad.push('main overflows by ' + (m.scrollHeight - m.clientHeight));
@@ -24,7 +26,7 @@ CHECK = """() => { const m = document.querySelector('#main'), r = m.getBoundingC
 
 
 def main() -> int:
-    server = subprocess.Popen([sys.executable, str(Path(__file__).with_name("demo.py")), LANGUAGE, str(PORT)])
+    server = subprocess.Popen([sys.executable, str(Path(__file__).with_name("demo.py")), LANGUAGE, str(PORT)], env={**os.environ, "GRADAL_SYNC_PORT": str(PORT + 100)})
     problems = []
     try:
         for _ in range(120):
@@ -35,7 +37,7 @@ def main() -> int:
                 time.sleep(.25)
         with sync_playwright() as p:
             browser = p.chromium.launch(channel="msedge")
-            page = browser.new_page(viewport={"width": 460, "height": 640}, device_scale_factor=SCALE)
+            page = browser.new_page(viewport={"width": 460, "height": 640}, device_scale_factor=SCALE, color_scheme=LOOK)
             page.on("pageerror", lambda e: problems.append(f"error: {e}"))
             page.on("console", lambda m: m.type == "error" and problems.append(f"console: {m.text}"))
             page.goto(f"http://127.0.0.1:{PORT}/")
@@ -63,6 +65,8 @@ def main() -> int:
             graded.click()
             shot("quiz")
             click("go", "print")
+            shot("print-graded", ".page img")
+            click("set", "sheets")
             shot("print-sheets", ".page img")
             click("set", "paper")
             shot("print-paper", ".page img")

@@ -7,7 +7,7 @@ import urllib.error
 import pytest
 
 from conftest import question
-from gd import books, exam, grading, keys, lang, reports, roster, sheet_layout, sheets, skills
+from gd import books, exam, graded_paper, grading, keys, lang, reports, roster, sheet_layout, sheets, skills
 from gd.lang import UserError
 from gd.pdf import Page
 from gd.store import Store, parse_time
@@ -157,6 +157,78 @@ def test_printed_sheet_reads_back(language, count, sections):
     photo = cv2.GaussianBlur(cv2.warpPerspective(img, cv2.getPerspectiveTransform(src, dst), (w, h), borderValue=120), (5, 5), 0)
     got = omr.read_sheet(photo, sheets.layout(), count, quiz["sheet"]["questionBubbles"])
     assert got.quiz_code == 7342 and got.student_id == "307" and list(got.answers) == truth
+
+
+@pytest.mark.parametrize("language,count", [("ar", 22), ("en", 10), ("en", 60)])
+def test_self_grading_paper_reads_back(language, count):
+    import cv2
+    import numpy as np
+
+    import omr
+    ar = language == "ar"
+    asked = [exam.clean(question(i, ar)) for i in range(count - 4)] + [exam.clean(question(900 + i, ar, "tf")) for i in range(4)]
+    asked[1]["options"][2] = ("خيار طويل " if ar else "a long option ") * 6
+    quiz = {"name": "Test اختبار", "code": 7342, "language": language, "questionCount": count, "key": ["A"] * count, "header": {}, "paper": {"questions": asked},
+            "sections": [{"name": "Part 1", "from": 1, "to": count - 4}, {"name": "Part 2", "from": count - 3, "to": count}]}
+    pdf, sheet = graded_paper.make(quiz, {"schoolLines": ["المملكة"], "ministryLogo": True}, 4321)
+    assert sheet["pages"] == books.page_count(pdf) <= (2 if count < 60 else 4) and [len(q["bubbles"]) for q in sheet["questions"]] == [4] * (count - 4) + [2] * 4
+    k, rng, layout = 1680 / 210, random.Random(count), graded_paper.layout()
+    truth = [rng.choice("ABCD" if i < count - 4 else "AB") for i in range(count)]
+    truth[2] = ""
+    for n in range(sheet["pages"]):
+        img = cv2.imdecode(np.frombuffer(books.page_png(pdf, n, 1680), np.uint8), cv2.IMREAD_GRAYSCALE)
+        mine = [i for i, q in enumerate(sheet["questions"]) if q["page"] == n + 1]
+        for i in mine:
+            if truth[i]:
+                x, y = sheet["questions"][i]["bubbles"]["ABCD".index(truth[i])]
+                cv2.circle(img, (int(x * k), int(y * k)), int(1.9 * k), 40, -1)
+        h, w = img.shape
+        dst = np.float32([[90, 60], [w - 30, 110], [w - 80, h - 40], [40, h - 100]])
+        photo = cv2.GaussianBlur(cv2.warpPerspective(img, cv2.getPerspectiveTransform(np.float32([[0, 0], [w, 0], [w, h], [0, h]]), dst), (w, h), borderValue=120), (5, 5), 0)
+        got = omr.read_sheet(photo, layout, len(mine), [sheet["questions"][i]["bubbles"] for i in mine])
+        assert got.quiz_code == 4321 and got.version == n and list(got.answers) == [truth[i] for i in mine]
+        assert omr.read_sheet(photo, sheets.layout(), count) is None         # never taken for an answer sheet
+
+
+def test_printed_papers_stay_readable_after_an_edit(service):
+    asked = [exam.clean(question(i)) for i in range(12)]
+    qid = service.do_quiz_save({"name": "Test", "language": "en", "questions": asked})["id"]
+    first = service.store.get("quizzes", qid)["paperSheets"]
+    assert len(first) == 1 and first[0]["code"] != service.store.get("quizzes", qid)["code"]
+    service.do_quiz_save({"id": qid, "name": "Test", "points": [2] * 12})
+    assert service.store.get("quizzes", qid)["paperSheets"] == first       # the bubbles did not move
+    longer = json.loads(json.dumps(asked))
+    longer[0]["text"] = longer[0]["text"] + " Choose the one answer that fits it best of all of the four answers given below this question."
+    service.do_quiz_save({"id": qid, "questions": longer})
+    both = service.store.get("quizzes", qid)["paperSheets"]
+    assert len(both) == 2 and both[0] == first[0] and both[1]["code"] != both[0]["code"]
+    longer[0]["options"].reverse()
+    service.do_quiz_save({"id": qid, "questions": longer})
+    assert len(service.store.get("quizzes", qid)["paperSheets"]) == 1      # B would mean another option on the old copies
+    del service.store.get("quizzes", qid)["paperSheets"]                   # a test from version 1.0
+    service._lay_out_papers()
+    assert service.store.get("quizzes", qid)["paperSheets"][0]["questions"][0]["bubbles"]
+
+
+def test_corrected_copies(service):
+    from PIL import Image
+    service.do_roster_paste({"className": "8 A", "text": "Adam Reed\nBen Stone"})
+    cls = service.store.current("classes")[0]
+    qid = service.do_quiz_save({"name": "Test", "language": "en", "classIds": [cls["id"]], "questions": [exam.clean(question(i)) for i in range(30)]})["id"]
+    quiz, people = service.store.get("quizzes", qid), roster.students_of(service.store, cls)
+    pages = quiz["paperSheets"][-1]["pages"]
+    assert pages == 2
+    for st, more in zip(people, ({"paperCode": quiz["paperSheets"][-1]["code"], "hasImage": True}, {})):
+        sid = service.do_scan_save({"quizId": qid, "studentId": st["id"], "answers": ["A"] * 30})["id"]
+        service.store.get("scans", sid).update(more)
+        if more:
+            path = service.store.image_path(sid)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            Image.new("L", (840, 1188 * pages), 255).save(path, "JPEG")
+            seen = service.do_scan({"id": sid, "page": 1})
+            assert seen["pages"] == 2 and seen["image"]
+    assert books.page_count(service.build({"quizId": qid, "kind": "corrected"})[1]) == 3
+    assert books.page_count(service.build({"quizId": qid, "kind": "graded"})[1]) == pages
 
 
 def test_sheets_paper_and_model_for_the_whole_class(service, provider):

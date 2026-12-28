@@ -99,14 +99,14 @@ const V = {
     const extra = folders.length || S.years.length, g = pages(p, rows, fit(54, 47 + (extra ? 45 : 0) + 40));
     return {title: t("tests"), html: `<div class="bar"><input data-m="find" placeholder="${t("search")}" value="${esc(p.find || "")}" class="grow" aria-label="${t("search")}"><button class="b p" data-a="new">${icon("plus")}${t("newTest")}</button></div>
       ${extra ? `<div class="bar">${folders.length ? `<div class="grow">${sel("", "folder", p.folder || "", [["", t("all")], ["-", t("noFolder")], ...folders.map(f => [f, f])], `aria-label="${t("folders")}"`)}</div>${p.folder && p.folder !== "-" ? `<button class="ib" data-a="folderEdit" title="${t("edit")}" aria-label="${t("edit")}">${icon("edit")}</button>` : ""}` : ""}${S.years.length ? `<div class="grow">${sel("", "year", year, [["", t("thisYear")], ...S.years.map(y => [y, y])], `aria-label="${t("thisYear")}"`)}</div>` : ""}</div>` : ""}
-      <div class="list">${g.items.map(q => `<button class="row" data-a="quiz" data-x="${q.id}"><span class="grow"><b>${esc(q.name)}</b><small>${esc([q.classes.join("، ").replace(/، /g, ar() ? "، " : ", "), q.date, many("questionsN", q.questions)].filter(Boolean).join(" · "))}</small></span>
+      <div class="list">${g.items.map(q => `<button class="row" data-a="quiz" data-x="${q.id}"><span class="grow"><b>${esc(q.name)}</b><small>${esc([q.classes.join("، ").replace(/، /g, ar() ? "، " : ", "), q.date, many("questionsN", q.questions)].filter(Boolean).join(" · "))}</small>${q.papers && q.students ? `<div class="share"><i style="width:${Math.min(100, 100 * q.papers / q.students)}%"></i></div>` : ""}</span>
         ${q.draft ? `<span class="tag w">${t("draft")}</span>` : q.papers ? `<span class="tag">${q.students ? t("graded", {a: q.papers, b: Math.max(q.students, q.papers)}) : q.papers}</span>` : ""}</button>`).join("") || empty("tests", t("nothing"), "")}</div>${g.bar}`};
   },
   quiz(p) {
     const q = quizOf(p.id);
     if (!q) return {title: "", html: empty("tests", t("nothing"), "")};
-    return {title: q.name, sub: [q.classes.join(ar() ? "، " : ", "), q.date, `${t("code")} ${q.code}`].filter(Boolean).join(" · "), html: `<div class="g2">
-      ${tile("go", "print", t("print"), t("printSub"), "print")}${tile("go", "chart", t("results"), t("resultsSub", {n: q.papers}), "results")}
+    return {title: q.name, sub: [q.classes.join(ar() ? "، " : ", "), q.date, `${t("code")} ${q.code}`].filter(Boolean).join(" · "), html: `<div class="first">
+      ${tile("go", "print", t("print"), t("printSub"), "print")}${tile("go", "chart", t("results"), t("resultsSub", {n: q.papers}), "results")}</div><div class="g2">
       ${tile("go", "table", t("reports"), t("reportsSub"), "reports", !q.classIds.length)}${tile("edit", "edit", t("editTest"), t("editSub"))}
       ${tile("copyQuiz", "copy", t("copy"), t("copySub"))}${tile("moveQuiz", "folder", t("move"), q.folder || t("noFolder"))}
       ${tile("openFolder", "file", t("openFolder"), t("openFolderSub"))}${tile("deleteQuiz", "trash", t("del"), "")}</div>
@@ -142,15 +142,15 @@ const V = {
       <button class="b p w" data-a="picked" ${p.picked.length ? "" : "disabled"}>${t("addN", {n: p.picked.length})}</button>`};
   },
   print(p) {
-    const q = quizOf(p.id), kind = p.kind || "sheets", cid = p.classId || "", at = p.pg || 0;
+    const q = quizOf(p.id), kind = p.kind = p.kind || (q.selfGraded ? "graded" : "sheets"), cid = p.classId || "", at = p.pg || 0;
     const body = {quizId: p.id, kind, classId: cid, blanks: kind === "sheets" && !q.classIds.length ? 1 : 0, page: at};
     const d = fromServer("print" + JSON.stringify(body), "preview", body);
     const classes = S.classes.filter(c => q.classIds.includes(c.id));
-    return {title: t("print"), sub: q.name, html: `${seg("kind", kind, [["sheets", t("sheets")], ...(q.written ? [["paper", t("paper")], ["model", t("model")]] : []), ["key", t("keySheet")]])}
+    return {title: t("print"), sub: q.name, html: `${seg("kind", kind, [...(q.selfGraded ? [["graded", t("graded1")]] : []), ["sheets", t("sheets")], ...(q.written ? [["paper", t("paper")], ["model", t("model")]] : []), ["key", t("keySheet")]])}
       <div class="page">${d ? `<img src="data:image/png;base64,${d.image}" alt="">` : `<div class="spin"></div>`}</div>
       ${d && d.pages > 1 ? turner("pg", at, d.pages) : ""}
       ${kind === "sheets" ? `<div class="g2">${sel(t("forClasses"), "classId", cid, [["", t("allClasses")], ...classes.map(c => [c.id, `${c.name} (${c.students.length})`])])}${field(t("blanks"), "blanks", p.blanks ?? (q.classIds.length ? 0 : 1), 'type="number" min="0" max="100"')}</div>` : ""}
-      <button class="b p w" data-a="openPrint">${icon("print")}${t("openPrint")}</button><div class="muted" style="text-align:center">${t("openPrintSub")}</div>`};
+      <button class="b p w" data-a="openPrint">${icon("print")}${t("openPrint")}</button><div class="muted" style="text-align:center">${t({graded: "gradedSub", sheets: "sheetsSub"}[kind] || "openPrintSub")}</div>`};
   },
   results(p) {
     const q = quizOf(p.id), d = fromServer("res" + p.id + (p.classId || ""), "results", {quizId: p.id, classId: p.classId || ""}), tab = p.tab || "overview";
@@ -163,13 +163,13 @@ const V = {
   },
   paper(p) {
     const d = p.data;
-    if (!d) { api("scan", {id: p.scan}).then(x => { p.data = x; p.answers = [...x.scan.answers]; p.student = x.scan.studentId || ""; if (!x.image) p.tab = "answers"; draw(); }); return {title: t("papers"), html: waiting}; }
+    if (!d) { api("scan", {id: p.scan, page: p.sheet || 0}).then(x => { p.data = x; p.answers = p.answers || [...x.scan.answers]; p.student = p.student ?? (x.scan.studentId || ""); if (!x.image) p.tab = "answers"; draw(); }); return {title: t("papers"), html: waiting}; }
     const tab = p.tab || "image", g = pages(p, d.key.map((k, i) => i), 24);
     const people = S.classes.flatMap(c => c.students.map(s => [s.id, `${s.number} · ${s.name} (${c.name})`]));
     if (p.student && !people.some(x => x[0] === p.student)) people.unshift([p.student, p.name || t("student")]);
     return {title: p.name || t("unknown"), sub: `${d.earned} / ${d.possible}`, side: `<button class="ib" data-a="deletePaper" title="${t("del")}" aria-label="${t("del")}">${icon("trash")}</button>`,
       html: `${seg("tab", tab, [["image", t("image")], ["answers", t("answers")]])}${sel(t("student"), "student", p.student, [["", t("unknown")], ...people])}
-      ${tab === "image" ? (d.image ? `<div class="page ${p.big ? "big" : ""}" data-a="zoom" title="${t("zoom")}"><img src="data:image/jpeg;base64,${d.image}" alt=""></div>` : `<div class="page muted">${t("noImage")}</div>`) : answerGrid(g, p.answers, d.key, d.language) + g.bar}
+      ${tab === "image" ? (d.image ? `<div class="page ${p.big ? "big" : ""}" data-a="zoom" title="${t("zoom")}"><img src="data:image/png;base64,${d.image}" alt=""></div>${d.pages > 1 ? turner("sheet", p.sheet || 0, d.pages) : ""}` : `<div class="page muted">${t("noImage")}</div>`) : answerGrid(g, p.answers, d.key, d.language) + g.bar}
       <button class="b p w" data-a="savePaper" ${p.dirty ? "" : "disabled"}>${t("save")}</button>`};
   },
   hand(p) {
@@ -193,6 +193,7 @@ const V = {
     const q = quizOf(p.id), classes = S.classes.filter(c => q.classIds.includes(c.id));
     return {title: t("reports"), sub: q.name, html: `${classes.length > 1 ? sel(t("forClasses"), "classId", p.classId || "", [["", t("allClasses")], ...classes.map(c => [c.id, c.name])]) : ""}
       ${[["total", "rTotal"], ["sections", "rSections"], ["questions", "rQuestions"]].map(([k, w]) => `<div class="panel"><div class="bar"><span class="grow"><b>${t(w)}</b><small class="muted" style="display:block">${t(w + "Sub")}</small></span><button class="b s" data-a="report" data-x="report-${k}-pdf">PDF</button><button class="b s" data-a="report" data-x="report-${k}-xlsx">Excel</button></div></div>`).join("")}
+      <div class="panel"><div class="bar"><span class="grow"><b>${t("rCorrected")}</b><small class="muted" style="display:block">${t("rCorrectedSub")}</small></span><button class="b s" data-a="report" data-x="corrected" ${q.papers ? "" : "disabled"}>PDF</button></div></div>
       <div class="muted">${t("openPrintSub")}</div>`};
   },
   classes(p) {
@@ -337,7 +338,7 @@ function sortedQuestions(m) { // choice questions come first on the paper; each 
 const A = {
   back, tab: d => { stack = [{v: d.x}]; reload(); },
   set: async d => { const p = top_(); if (d.k[0] === "!") { await api("settings", {[d.k.slice(1)]: d.x}); await load(); if (d.k === "!language") { document.documentElement.lang = d.x; document.documentElement.dir = d.x === "ar" ? "rtl" : "ltr"; } return draw(); } p[d.k] = d.x; p.pg = 0; draw(); },
-  turn: d => { top_()[d.k] = +d.x; draw(); },
+  turn: d => { const p = top_(); p[d.k] = +d.x; if (d.k === "sheet") p.data = null; draw(); },
   new: () => go("newTest"), quiz: d => quizOf(d.x).draft ? go("edit", {id: d.x, tab: "questions"}) : go("quiz", {id: d.x}), go: d => go(d.x, {id: top_().id}), page: d => go(d.x, {id: top_().id}), edit: () => go("edit", {id: top_().id}),
   start: d => { stack.pop();
     if (d.x === "book") go("write", {m: blank({bookId: S.books.length === 1 ? S.books[0].id : "", pageFrom: 1, pageTo: 5, mcq: 15, tf: 5, notes: ""})});

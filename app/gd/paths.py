@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 APP_NAME = "Gradal Desktop"
-VERSION = "1.0.1"
+VERSION = "1.1.0"
 APP_ID = "IbnKabed.GradalDesktop"
 FULL_APP_REPO = "https://github.com/ibnkabed/gradal-app"
 REPO = "https://github.com/ibnkabed/gradal-desktop"
@@ -23,6 +23,7 @@ if getattr(sys, "frozen", False):
 else:
     ROOT = Path(__file__).resolve().parents[1]
     LAYOUT = ROOT.parent / "shared" / "sheet-layouts.json"
+PAPER_LAYOUT = LAYOUT.with_name("paper-layout.json")          # the self-grading question paper
 
 if sys.platform == "darwin":
     _HOME = Path.home() / "Library" / "Application Support"

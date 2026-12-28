@@ -129,7 +129,7 @@ class Flyout:
         webview.settings["ALLOW_DOWNLOADS"] = False
         self.window = webview.create_window(
             APP_NAME, self.url, width=WIDTH, height=HEIGHT, frameless=True, easy_drag=False,
-            x=OFFSCREEN, y=OFFSCREEN, on_top=True, resizable=False, shadow=True, text_select=True, background_color="#07141f")
+            x=OFFSCREEN, y=OFFSCREEN, on_top=True, resizable=False, shadow=True, text_select=True, background_color="#f3f5f4")
         self.window.events.closing += self._on_closing
         webview.start(self._after_start, storage_path=str(DATA / "webview"), private_mode=False)
 
