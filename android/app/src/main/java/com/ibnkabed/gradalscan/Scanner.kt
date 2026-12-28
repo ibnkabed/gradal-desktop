@@ -88,15 +88,6 @@ class SheetAnalyzer(private val layouts: SheetLayouts, private val grids: () -> 
         try { frame(luma(image)) } finally { image.close() }
     }
 
-    private fun luma(image: ImageProxy): GrayImage {
-        val plane = image.planes[0]
-        val w = image.width; val h = image.height
-        val buf = plane.buffer; val row = plane.rowStride
-        val px = ByteArray(w * h)
-        for (y in 0 until h) { buf.position(y * row); buf.get(px, y * w, w) }
-        return rotate(GrayImage(w, h, px), image.imageInfo.rotationDegrees)
-    }
-
     private fun frame(gray: GrayImage) {
         val now = SystemClock.elapsedRealtime()
         val located = SheetReader.locate(gray, layouts)
@@ -123,12 +114,7 @@ class SheetAnalyzer(private val layouts: SheetLayouts, private val grids: () -> 
         if (key == previousKey) {
             previousKey = null; locked = true; lockedId = paperId; pending = true
             still { photo ->
-                var page: GrayImage? = null
-                if (photo != null) SheetReader.locate(photo, layouts)?.takeIf { it.code == read.quizCode && it.version == read.version }?.let {
-                    page = ReviewImage.warp(photo, it.h, layouts.pageWidthMm, layouts.pageHeightMm)
-                }
-                val review = page ?: ReviewImage.warp(gray, read.homography, layouts.pageWidthMm, layouts.pageHeightMm)
-                onEvent(ScanEvent.Accepted(read, GrayJpeg.encode(review), located.corners, gray.width, gray.height))
+                onEvent(ScanEvent.Accepted(read, GrayJpeg.encode(review(photo, gray, read, layouts)), located.corners, gray.width, gray.height))
                 pending = false
             }
         } else {
@@ -138,6 +124,22 @@ class SheetAnalyzer(private val layouts: SheetLayouts, private val grids: () -> 
     }
 
     companion object {
+        fun luma(image: ImageProxy): GrayImage {
+            val plane = image.planes[0]
+            val w = image.width; val h = image.height
+            val buf = plane.buffer; val row = plane.rowStride
+            val px = ByteArray(w * h)
+            for (y in 0 until h) { buf.position(y * row); buf.get(px, y * w, w) }
+            return rotate(GrayImage(w, h, px), image.imageInfo.rotationDegrees)
+        }
+
+        /** The accepted paper's review copy: from the still when it shows the same paper, else from the frame. */
+        fun review(photo: GrayImage?, frame: GrayImage, read: SheetRead, layouts: SheetLayouts): GrayImage {
+            val at = photo?.let { SheetReader.locate(it, layouts) }?.takeIf { it.code == read.quizCode && it.version == read.version }
+            return if (at != null) ReviewImage.warp(photo, at.h, layouts.pageWidthMm, layouts.pageHeightMm)
+                else ReviewImage.warp(frame, read.homography, layouts.pageWidthMm, layouts.pageHeightMm)
+        }
+
         /** The frame turned upright, so the reader sees what the screen shows. */
         fun rotate(g: GrayImage, degrees: Int): GrayImage {
             if (degrees % 360 == 0) return g
@@ -194,10 +196,10 @@ class CodeAnalyzer(private val found: (String) -> Unit) : ImageAnalysis.Analyzer
 }
 
 /** The camera's permission, asked once; `denied` after a refusal. */
-private class CameraPermission(val granted: Boolean, val denied: Boolean)
+class CameraPermission(val granted: Boolean, val denied: Boolean)
 
 @Composable
-private fun cameraPermission(): CameraPermission {
+fun cameraPermission(): CameraPermission {
     val context = LocalContext.current
     var granted by remember { mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) }
     var denied by remember { mutableStateOf(false) }
@@ -207,7 +209,7 @@ private fun cameraPermission(): CameraPermission {
 }
 
 @Composable
-private fun Denied(modifier: Modifier) {
+fun Denied(modifier: Modifier) {
     val context = LocalContext.current
     Column(modifier.padding(24.dp).background(MaterialTheme.colorScheme.surface, RoundedCornerShape(18.dp)).padding(24.dp), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
         Text(tr("الكاميرا غير مسموحة", "The camera is not allowed"), fontSize = 20.sp, fontWeight = FontWeight.Bold)
@@ -217,12 +219,12 @@ private fun Denied(modifier: Modifier) {
 }
 
 @Composable
-private fun RoundButton(icon: ImageVector, name: String, tag: String = "", click: () -> Unit) =
+fun RoundButton(icon: ImageVector, name: String, tag: String = "", click: () -> Unit) =
     IconButton(click, Modifier.size(48.dp).background(Color.Black.copy(alpha = .6f), CircleShape).testTag(tag)) { Icon(icon, name, tint = Color.White) }
 
 /** The camera over the whole screen; `prepare` gets the still camera when `photos` is wanted and returns what reads the frames. */
 @Composable
-private fun CameraView(photos: Boolean, ready: (Camera) -> Unit = {}, prepare: (ImageCapture?, java.util.concurrent.ExecutorService) -> ImageAnalysis.Analyzer) {
+fun CameraView(photos: Boolean, ready: (Camera) -> Unit = {}, prepare: (ImageCapture?, java.util.concurrent.ExecutorService) -> ImageAnalysis.Analyzer) {
     val owner = LocalLifecycleOwner.current
     val executor = remember { Executors.newSingleThreadExecutor() }
     var provider by remember { mutableStateOf<ProcessCameraProvider?>(null) }
@@ -244,6 +246,30 @@ private fun CameraView(photos: Boolean, ready: (Camera) -> Unit = {}, prepare: (
         }, ContextCompat.getMainExecutor(ctx))
         view
     }, Modifier.fillMaxSize())
+}
+
+/** A full-resolution still, upright and gray; null when the camera gives none. */
+fun takeStill(capture: ImageCapture?, executor: java.util.concurrent.ExecutorService, done: (GrayImage?) -> Unit) {
+    if (capture == null) return done(null)
+    if (executor.isShutdown) return
+    capture.takePicture(executor, object : ImageCapture.OnImageCapturedCallback() {
+        override fun onCaptureSuccess(image: ImageProxy) {
+            val bytes = runCatching { val b = image.planes[0].buffer; ByteArray(b.remaining()).also { b.get(it) } }.getOrNull()
+            val rotation = image.imageInfo.rotationDegrees
+            image.close()
+            done(bytes?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }?.let { SheetAnalyzer.rotate(GrayJpeg.gray(it), rotation) })
+        }
+        override fun onError(exception: ImageCaptureException) = done(null)
+    })
+}
+
+/** The sheet's outline over the picture (the frame is fitted like the preview). */
+@Composable
+fun Outline(corners: List<Pt>, w: Int, h: Int) = Canvas(Modifier.fillMaxSize()) {
+    val s = minOf(size.width / w, size.height / h)
+    val ox = (size.width - w * s) / 2; val oy = (size.height - h * s) / 2
+    val path = Path().apply { corners.forEachIndexed { i, p -> val x = (ox + p.x * s).toFloat(); val y = (oy + p.y * s).toFloat(); if (i == 0) moveTo(x, y) else lineTo(x, y) }; close() }
+    drawPath(path, Color(0xFF1F9A6E), style = Stroke(width = 6f))
 }
 
 @Composable
@@ -273,7 +299,8 @@ fun ScannerScreen(store: Store, nav: Nav) {
     var camera by remember { mutableStateOf<Camera?>(null) }
     val beep = remember { runCatching { ToneGenerator(AudioManager.STREAM_NOTIFICATION, 80) }.getOrNull() }
     DisposableEffect(Unit) { view.keepScreenOn = true; onDispose { view.keepScreenOn = false; beep?.release() } }
-    fun unknown(code: Int) = tr("اختبار هذه الورقة ($code) ليس في الجوال. زامن مع الكمبيوتر.", "This paper's test ($code) is not on the phone. Sync with the computer.")
+    fun unknown(code: Int) = if (store.quizzes.any { q -> q.paperSheets.any { it.code == code } }) tr("هذه ورقة أسئلة. اخرج واختر «ورقة الأسئلة» ثم الطالب.", "This is a question paper. Go back and choose “Question paper”, then the student.")
+        else tr("اختبار هذه الورقة ($code) ليس في الجوال. زامن مع الكمبيوتر.", "This paper's test ($code) is not on the phone. Sync with the computer.")
     fun accept(read: SheetRead, jpeg: ByteArray?) {
         val made = store.addScan(read, jpeg)
         if (made == null) { status = unknown(read.quizCode); return }
@@ -298,15 +325,7 @@ fun ScannerScreen(store: Store, nav: Nav) {
             val main = ContextCompat.getMainExecutor(context)
             CameraView(true, { camera = it }) { capture, executor ->
                 SheetAnalyzer(store.layout, { store.scanGrids }, { done ->
-                    capture!!.takePicture(executor, object : ImageCapture.OnImageCapturedCallback() {
-                        override fun onCaptureSuccess(image: ImageProxy) {
-                            val bytes = runCatching { val b = image.planes[0].buffer; ByteArray(b.remaining()).also { b.get(it) } }.getOrNull()
-                            val rotation = image.imageInfo.rotationDegrees
-                            image.close()
-                            done(bytes?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }?.let { SheetAnalyzer.rotate(GrayJpeg.gray(it), rotation) })
-                        }
-                        override fun onError(exception: ImageCaptureException) = done(null)
-                    })
+                    takeStill(capture, executor, done)
                 }) { event ->
                     main.execute {
                         when (event) {
@@ -318,14 +337,7 @@ fun ScannerScreen(store: Store, nav: Nav) {
                     }
                 }
             }
-            // the sheet's outline over the picture (the frame is fitted like the preview)
-            Canvas(Modifier.fillMaxSize()) {
-                val o = outline ?: return@Canvas
-                val s = minOf(size.width / o.second, size.height / o.third)
-                val ox = (size.width - o.second * s) / 2; val oy = (size.height - o.third * s) / 2
-                val path = Path().apply { o.first.forEachIndexed { i, p -> val x = (ox + p.x * s).toFloat(); val y = (oy + p.y * s).toFloat(); if (i == 0) moveTo(x, y) else lineTo(x, y) }; close() }
-                drawPath(path, Color(0xFF34C759), style = Stroke(width = 6f))
-            }
+            outline?.let { Outline(it.first, it.second, it.third) }
         }
         still?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize().background(Color.Black).padding(vertical = 70.dp)) }
         if (permission.denied && still == null) Denied(Modifier.align(Alignment.Center))

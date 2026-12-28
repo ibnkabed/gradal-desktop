@@ -60,14 +60,38 @@ data class Student(val id: String, val classIds: List<String>, val name: String,
     }
 }
 
+/**
+ * One printed layout of the self-grading question paper (the computer lays it out): its own barcode code, and where each question's
+ * bubbles sit on which page. A change that moves the bubbles gets a new code, so copies printed before it are still read
+ * at their own places.
+ */
+data class PaperSheet(val code: Int, val version: Int, val pages: Int, val questions: List<Place>) {
+    data class Place(val page: Int, val bubbles: List<List<Double>>)      // page from 1; A–D, or true / false -> [x, y] in mm
+
+    /** The questions (from 0) of page n (from 0, as the barcode says it). */
+    fun indices(n: Int) = questions.indices.filter { questions[it].page == n + 1 }
+
+    fun json() = JSONObject().put("code", code).put("version", version).put("pages", pages).put("questions", JSONArray(questions.map { q ->
+        JSONObject().put("page", q.page).put("bubbles", JSONArray(q.bubbles.map { JSONArray(it) })) }))
+    companion object {
+        fun from(o: JSONObject) = PaperSheet(o.getInt("code"), o.optInt("version"), o.optInt("pages", 1), o.getJSONArray("questions").objects().map { q ->
+            val b = q.getJSONArray("bubbles")
+            Place(q.optInt("page", 1), (0 until b.length()).map { i -> b.getJSONArray(i).let { p -> (0 until p.length()).map { p.getDouble(it) } } })
+        })
+    }
+}
+
 data class QuizSection(val name: String, val from: Int, val to: Int)
 
 data class Quiz(
     val id: String, val code: Int, val name: String, val date: String, val classIds: List<String>, val language: String, val questionCount: Int,
     val bubbles: List<List<List<Double>>>, val key: List<String>, val points: List<Double>, val sections: List<QuizSection>,
+    val paperSheets: List<PaperSheet> = emptyList(),      // the layouts its question paper was printed in, the current one last
 ) {
     val isArabic get() = language == "ar"
     val sheetReady get() = questionCount > 0 && bubbles.size >= questionCount
+    val paperSheet get() = paperSheets.lastOrNull()
+    val paperReady get() = paperSheet.let { it != null && it.questions.size == questionCount }
     val validSections get() = sections.filter { 1 <= it.from && it.from <= it.to && it.to <= questionCount }
     fun point(i: Int) = points.getOrElse(i) { 1.0 }
 
@@ -75,6 +99,7 @@ data class Quiz(
         .put("questionCount", questionCount).put("key", JSONArray(key)).put("points", JSONArray(points))
         .put("sheet", JSONObject().put("questionBubbles", JSONArray(bubbles.map { q -> JSONArray(q.map { JSONArray(it) }) })))
         .put("sections", JSONArray(sections.map { JSONObject().put("name", it.name).put("from", it.from).put("to", it.to) }))
+        .put("paperSheets", JSONArray(paperSheets.map { it.json() }))
 
     companion object {
         fun from(o: JSONObject): Quiz {
@@ -82,7 +107,8 @@ data class Quiz(
             return Quiz(o.getString("id"), o.optInt("code"), o.optString("name"), o.optString("date"), o.strings("classIds"), o.optString("language", "ar"),
                 o.optInt("questionCount", key.size), o.optJSONObject("sheet")?.optJSONArray("questionBubbles")?.let { runCatching { points3(it) }.getOrNull() } ?: emptyList(), key,
                 o.optJSONArray("points")?.let { a -> (0 until a.length()).map { a.optDouble(it, 1.0) } } ?: emptyList(),
-                o.list("sections").map { QuizSection(it.optString("name"), it.optInt("from"), it.optInt("to")) })
+                o.list("sections").map { QuizSection(it.optString("name"), it.optInt("from"), it.optInt("to")) },
+                o.list("paperSheets").mapNotNull { runCatching { PaperSheet.from(it) }.getOrNull() })
         }
     }
 }
@@ -91,17 +117,18 @@ data class Scan(
     val id: String = UUID.randomUUID().toString(), val quizId: String, val studentId: String?, val gradalId: String,
     val answers: List<String>,                  // "" blank, "BD" more than one (never earns)
     val scannedAt: String, val updatedAt: String, val edited: Boolean = false, val hasImage: Boolean = false, val deleted: Boolean = false,
+    val paperCode: Int? = null,                 // graded on the question paper printed in this layout; none for an answer sheet
     // the phone's own marks, never sent
     val waiting: Boolean = false,               // not on the computer yet
     val newImage: Boolean = false,              // its photo is not on the computer yet
     val orphan: Boolean = false,                // its test is no longer on the computer: kept here, not sent again
 ) {
     fun sent() = JSONObject().put("id", id).put("quizId", quizId).put("studentId", studentId).put("gradalId", gradalId).put("answers", JSONArray(answers))
-        .put("scannedAt", scannedAt).put("updatedAt", updatedAt).put("edited", edited).put("deleted", deleted)
+        .put("scannedAt", scannedAt).put("updatedAt", updatedAt).put("edited", edited).put("deleted", deleted).apply { paperCode?.let { put("paperCode", it) } }
     fun json() = sent().put("hasImage", hasImage).put("waiting", waiting).put("newImage", newImage).put("orphan", orphan)
     companion object {
         fun from(o: JSONObject) = Scan(o.getString("id"), o.optString("quizId"), o.str("studentId"), o.optString("gradalId"), o.strings("answers"), o.optString("scannedAt"),
-            o.optString("updatedAt"), o.optBoolean("edited"), o.optBoolean("hasImage"), o.optBoolean("deleted"), o.optBoolean("waiting"), o.optBoolean("newImage"), o.optBoolean("orphan"))
+            o.optString("updatedAt"), o.optBoolean("edited"), o.optBoolean("hasImage"), o.optBoolean("deleted"), if (o.isNull("paperCode")) null else o.optInt("paperCode"), o.optBoolean("waiting"), o.optBoolean("newImage"), o.optBoolean("orphan"))
     }
 }
 

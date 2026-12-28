@@ -43,7 +43,9 @@ class Store(val context: Context) {
     private val lan = Lan(context)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var soon: Job? = null
-    val layout: SheetLayouts = SheetLayouts(JSONObject(context.assets.open("sheet-layouts.json").use { String(it.readBytes()) }))
+    private fun layouts(name: String) = SheetLayouts(JSONObject(context.assets.open(name).use { String(it.readBytes()) }))
+    val layout = layouts("sheet-layouts.json")
+    val paperLayout = layouts("paper-layout.json")
 
     var db by mutableStateOf(runCatching { Db.from(JSONObject(String(file.readFully()))) }.getOrDefault(Db())); private set
     var syncing by mutableStateOf(false); private set
@@ -118,6 +120,22 @@ class Store(val context: Context) {
         syncSoon(3000)
         val g = Grading.grade(quiz, scan.answers)
         return ResultCard(scan.id, quiz.name, displayName(scan), student != null, ratio(fmt(g.first), fmt(g.second)), Math.round(percentOf(g)).toInt(), again)
+    }
+
+    /** The tests whose question paper can be graded. */
+    val paperQuizzes get() = quizzes.filter { it.paperReady }
+
+    /** The test's students in the order of their classes: whoever a question paper may belong to. */
+    fun paperStudents(quiz: Quiz) = classes(quiz).ifEmpty { classes }.flatMap { students(it) }.distinctBy { it.id }
+
+    /** A question paper, saved once all its pages are read; the teacher chose the student first. */
+    fun addPaperScan(quiz: Quiz, student: Student, answers: List<String>, code: Int, jpeg: ByteArray?): Scan {
+        val now = Stamp.now()
+        var scan = Scan(quizId = quiz.id, studentId = student.id, gradalId = student.gradalId, answers = answers, scannedAt = now, updatedAt = now, paperCode = code, waiting = true)
+        if (jpeg != null && runCatching { imageFile(scan.id).writeBytes(jpeg) }.isSuccess) scan = scan.copy(hasImage = true, newImage = true)
+        save(db.copy(scans = db.scans + scan))
+        syncSoon(3000)
+        return scan
     }
 
     /** A paper entered by hand; nothing is kept until it is saved. */
@@ -230,12 +248,23 @@ class Store(val context: Context) {
 
     // corrected papers
 
-    fun gradedPage(scan: Scan, quiz: Quiz): GradedPage.Page {
+    /** The pages of the paper's correction copy: one, or a question paper's own pages. */
+    fun gradedPages(scan: Scan, quiz: Quiz): Sequence<GradedPage.Page> {
         val earned = Grading.perQuestion(quiz, scan.answers); val g = Grading.grade(quiz, scan.answers)
-        return GradedPage.Page(GrayJpeg.bitmap(imageFile(scan.id)),
-            (0 until quiz.questionCount).map { GradedPage.Question(quiz.bubbles.getOrElse(it) { emptyList() }, scan.answers.getOrElse(it) { "" }, quiz.key.getOrElse(it) { "" }, earned[it]) },
-            g.first, g.second, if (quiz.isArabic) "الدرجة" else "Score", if (quiz.isArabic) "أُدخلت هذه الورقة يدويًا" else "This paper was entered by hand")
+        fun question(i: Int, bubbles: List<List<Double>>) = GradedPage.Question(bubbles, scan.answers.getOrElse(i) { "" }, quiz.key.getOrElse(i) { "" }, earned[i])
+        val score = if (quiz.isArabic) "الدرجة" else "Score"
+        val sheet = quiz.paperSheets.firstOrNull { it.code == scan.paperCode } ?: return sequenceOf(scan).map {
+            GradedPage.Page(GrayJpeg.bitmap(imageFile(scan.id)), (0 until quiz.questionCount).map { question(it, quiz.bubbles.getOrElse(it) { emptyList() }) },
+                g.first, g.second, score, if (quiz.isArabic) "أُدخلت هذه الورقة يدويًا" else "This paper was entered by hand")
+        }
+        return (0 until sheet.pages).asSequence().map { n ->
+            GradedPage.Page(GrayJpeg.part(imageFile(scan.id), n, sheet.pages), sheet.indices(n).filter { it < quiz.questionCount }.map { question(it, sheet.questions[it].bubbles) },
+                g.first, g.second, score, if (quiz.isArabic) "صورة هذه الورقة غير متاحة" else "No photo of this paper", if (n == 0) GradedPage.Place.PAPER_FIRST else GradedPage.Place.PAPER_NEXT)
+        }
     }
+
+    /** The correction copy for the screen, a question paper's pages under each other. */
+    fun gradedImage(scan: Scan, quiz: Quiz) = GradedPage.column(gradedPages(scan, quiz).map { GradedPage.image(it, bubbleRadius) }.toList())
 
     val bubbleRadius get() = layout.bubbleDiameterMm / 2
 }

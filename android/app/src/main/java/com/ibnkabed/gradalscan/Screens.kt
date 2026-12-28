@@ -52,7 +52,7 @@ private fun List<Double>.shownAverage() = if (isEmpty()) "—" else "${Math.roun
 @Composable
 fun TestsScreen(store: Store, nav: Nav) {
     var search by remember { mutableStateOf("") }
-    Page(tr("الاختبارات", "Tests"), bottom = { if (store.quizzes.isNotEmpty()) ScanButton(nav) }) { pad ->
+    Page(tr("الاختبارات", "Tests"), bottom = { if (store.quizzes.isNotEmpty()) ScanButton(store, nav) }) { pad ->
         if (store.quizzes.isEmpty()) {
             Box(Modifier.padding(pad)) {
                 if (store.linked) Empty(Icons.Filled.Checklist, tr("لا اختبارات بعد", "No tests yet"), tr("أعدّ اختبارك في Gradal Desktop، فيظهر هنا وحده.", "Make your test in Gradal Desktop; it appears here by itself."),
@@ -97,7 +97,7 @@ fun TestScreen(store: Store, nav: Nav, id: String) {
     val listed = classes.flatMap { store.students(it) }.map { it.id }.toSet()
     val strangers = papers.filter { it.studentId !in listed }
     val percents = papers.map { percentOf(Grading.grade(quiz, it.answers)) }
-    Page(quiz.name, nav::back, bottom = { Box(Modifier.navigationBarsPadding()) { ScanButton(nav) } }) { pad ->
+    Page(quiz.name, nav::back, bottom = { Box(Modifier.navigationBarsPadding()) { ScanButton(store, nav, id) } }) { pad ->
         Refresh(store, Modifier.padding(pad)) {
             LazyColumn(Modifier.fillMaxSize().testTag("grades"), contentPadding = edges, verticalArrangement = gap) {
                 item {
@@ -169,7 +169,7 @@ fun PaperScreen(store: Store, nav: Nav, first: Scan) {
     BackHandler { leave() }
     LaunchedEffect(scan) {
         if (scan.hasImage) store.fetchImage(scan.id)
-        if (store.imageFile(scan.id).exists()) image = withContext(Dispatchers.Default) { GradedPage.image(store.gradedPage(scan, quiz), store.bubbleRadius) }
+        if (store.imageFile(scan.id).exists()) image = withContext(Dispatchers.Default) { store.gradedImage(scan, quiz) }
     }
     Page(tr("الورقة", "Paper"), leave, { TextButton({ store.saveScan(scan); nav.back() }, Modifier.testTag("save"), changed) { Text(tr("حفظ", "Save"), fontSize = 17.sp, fontWeight = FontWeight.Bold) } }) { pad ->
         LazyColumn(Modifier.padding(pad).fillMaxSize().testTag("paper"), contentPadding = edges, verticalArrangement = gap) {
@@ -278,7 +278,7 @@ fun RecordScreen(store: Store, nav: Nav, name: String, kinds: List<RecordKind>, 
             }
         }
     }, {
-        Surface(color = MaterialTheme.colorScheme.surfaceContainer, shadowElevation = 6.dp) {
+        Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
             Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(12.dp), Arrangement.spacedBy(10.dp)) {
                 Act(tr("إرسال PDF", "Send PDF"), Icons.Filled.Share, "sendPDF") { send("pdf", "application/pdf") { table(kind).pdf() } }
                 Act("Excel", Icons.Filled.TableChart, "sendExcel") { send("xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet") { table(kind).workbook() } }

@@ -76,7 +76,12 @@ class MmCanvas(val c: Canvas) {
 /** A scanned paper as its correction copy: the photo, green rings on accepted letters, red on wrong marks, points and the score. */
 object GradedPage {
     class Question(val bubbles: List<List<Double>>, val answer: String, val key: String, val earned: Double)
-    class Page(val image: Bitmap?, val questions: List<Question>, val earned: Double, val possible: Double, val scoreLabel: String, val noImage: String)
+    class Page(val image: Bitmap?, val questions: List<Question>, val earned: Double, val possible: Double, val scoreLabel: String, val noImage: String, val place: Place = Place.ANSWER_SHEET)
+
+    /** Where the score and the points go: beside an answer sheet's bubbles, or in a question paper's margin, whose first page alone carries the score. */
+    enum class Place { ANSWER_SHEET, PAPER_FIRST, PAPER_NEXT }
+    /** Right of the frame's corner markers (191.3–197.3 mm), so a mark never lands on one. */
+    private const val PAPER_POINTS_X = 201.0
 
     const val WIDTH_MM = 210.0
     const val HEIGHT_MM = 297.0
@@ -98,11 +103,15 @@ object GradedPage {
                 if (accepted || marked) c.ring(q.bubbles[i][0], q.bubbles[i][1], ring, if (accepted) green else red, 0.5)
             }
             val dir = if (last[0] >= first[0]) 1.0 else -1.0
-            val ax = last[0] + dir * (r + 2.1)
-            if (counted) c.text(number(q.earned), ax, last[1], 2.6, MmCanvas.Anchor.MIDDLE, bold = true, color = if (q.earned > 0) green else red, vCenter = true)
-            else c.text("—", ax, last[1], 2.6, MmCanvas.Anchor.MIDDLE, bold = true, color = grey, vCenter = true)
+            val sheet = page.place == Place.ANSWER_SHEET
+            val ax = if (sheet) last[0] + dir * (r + 2.1) else PAPER_POINTS_X
+            val ay = if (sheet) last[1] else first[1]
+            if (counted) c.text(number(q.earned), ax, ay, 2.6, MmCanvas.Anchor.MIDDLE, bold = true, color = if (q.earned > 0) green else red, vCenter = true)
+            else c.text("—", ax, ay, 2.6, MmCanvas.Anchor.MIDDLE, bold = true, color = grey, vCenter = true)
         }
-        val bx = 157.0; val by = 162.0; val bw = 38.0; val bh = 26.0
+        if (page.place == Place.PAPER_NEXT) return
+        val bx = if (page.place == Place.ANSWER_SHEET) 157.0 else 86.0; val by = if (page.place == Place.ANSWER_SHEET) 162.0 else 6.0
+        val bw = 38.0; val bh = 26.0
         c.c.drawRoundRect(RectF(bx.toFloat(), by.toFloat(), (bx + bw).toFloat(), (by + bh).toFloat()), 2f, 2f, Paint().apply { color = Color.argb(240, 255, 255, 255) })
         c.strokeRect(bx, by, bw, bh, red, 0.6, 2.0)
         val percent = if (page.possible > 0) Math.round(page.earned / page.possible * 100).toInt() else 0
@@ -111,7 +120,8 @@ object GradedPage {
         c.text("$percent%", bx + bw / 2, by + 21.2, 3.6, MmCanvas.Anchor.MIDDLE, color = red, vCenter = true)
     }
 
-    fun pdf(pages: List<Page>, r: Double): ByteArray {
+    /** One page at a time: a class's photos do not fit in memory together. */
+    fun pdf(pages: Sequence<Page>, r: Double): ByteArray {
         val doc = PdfDocument()
         val k = 72 / 25.4
         pages.forEachIndexed { i, p ->
@@ -119,6 +129,7 @@ object GradedPage {
             page.canvas.scale(k.toFloat(), k.toFloat())
             draw(MmCanvas(page.canvas), p, r)
             doc.finishPage(page)
+            p.image?.recycle()
         }
         return ByteArrayOutputStream().also { doc.writeTo(it); doc.close() }.toByteArray()
     }
@@ -128,6 +139,15 @@ object GradedPage {
         val canvas = Canvas(bmp).apply { scale(pxPerMm.toFloat(), pxPerMm.toFloat()) }
         draw(MmCanvas(canvas), page, r)
         return bmp
+    }
+
+    /** The pages of one paper under each other, for the screen. */
+    fun column(pages: List<Bitmap>): Bitmap {
+        if (pages.size == 1) return pages[0]
+        val out = Bitmap.createBitmap(pages[0].width, pages.sumOf { it.height }, Bitmap.Config.ARGB_8888)
+        val c = Canvas(out); var y = 0f
+        for (p in pages) { c.drawBitmap(p, 0f, y, null); y += p.height; p.recycle() }
+        return out
     }
 
     fun number(v: Double) = if (v == Math.rint(v)) v.toLong().toString() else "%g".format(v).trimEnd('0').trimEnd('.')
@@ -146,6 +166,13 @@ object GrayJpeg {
         bmp.getPixels(px, 0, bmp.width, 0, 0, bmp.width, bmp.height)
         return GrayImage(bmp.width, bmp.height, ByteArray(px.size) { val c = px[it]; ((Color.red(c) * 299 + Color.green(c) * 587 + Color.blue(c) * 114) / 1000).toByte() })
     }
+
+    /** Page n (of count) of a question paper's tall picture. */
+    fun part(file: File, n: Int, count: Int): Bitmap? = runCatching {
+        @Suppress("DEPRECATION") val d = android.graphics.BitmapRegionDecoder.newInstance(file.path, false)!!
+        val h = d.height / count
+        d.decodeRegion(android.graphics.Rect(0, n * h, d.width, (n + 1) * h), null).also { _ -> d.recycle() }
+    }.getOrNull()
 
     fun bitmap(file: File): Bitmap? = if (file.exists()) BitmapFactory.decodeFile(file.path) else null
 }

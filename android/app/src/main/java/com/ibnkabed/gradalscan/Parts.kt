@@ -1,8 +1,8 @@
 package com.ibnkabed.gradalscan
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -11,7 +11,7 @@ import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -41,7 +41,7 @@ fun Refresh(store: Store, modifier: Modifier, content: @Composable BoxScope.() -
 
 @Composable
 fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) =
-    Surface(modifier.fillMaxWidth(), RoundedCornerShape(18.dp), MaterialTheme.colorScheme.surfaceContainer, shadowElevation = 1.dp) { Column(Modifier.padding(vertical = 6.dp), content = content) }
+    Surface(modifier.fillMaxWidth(), RoundedCornerShape(16.dp), MaterialTheme.colorScheme.surfaceContainer, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) { Column(Modifier.padding(vertical = 6.dp), content = content) }
 
 @Composable
 fun Line(modifier: Modifier = Modifier, click: (() -> Unit)? = null, content: @Composable RowScope.() -> Unit) =
@@ -56,8 +56,10 @@ fun GradeText(g: Pair<Double, Double>, modifier: Modifier = Modifier, big: Boole
     Text(ratio(fmt(g.first), fmt(g.second)), modifier, if (percentOf(g) >= 60) good else bad, fontSize = if (big) 24.sp else 16.sp, fontWeight = FontWeight.Bold)
 
 @Composable
-fun ScanButton(nav: Nav) = Surface(color = MaterialTheme.colorScheme.background) {
-    Button({ nav.open(Screen.Scanner) }, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).height(56.dp).testTag("scan"), shape = RoundedCornerShape(16.dp)) {
+fun ScanButton(store: Store, nav: Nav, quizId: String? = null) = Surface(color = MaterialTheme.colorScheme.background) {
+    var choosing by remember { mutableStateOf(false) }
+    if (choosing) GradingChoice(store, nav, quizId) { choosing = false }
+    Button({ if (store.paperQuizzes.any { quizId == null || it.id == quizId }) choosing = true else nav.open(Screen.Scanner) }, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).height(56.dp).testTag("scan"), shape = RoundedCornerShape(15.dp)) {
         Icon(Icons.Filled.PhotoCamera, null); Spacer(Modifier.width(10.dp)); Text(tr("تصحيح الأوراق", "Grade papers"), fontSize = 18.sp, fontWeight = FontWeight.Bold)
     }
 }
@@ -78,5 +80,5 @@ fun Gone(nav: Nav) = Page("", nav::back) { pad ->
 
 @Composable
 fun Search(value: String, change: (String) -> Unit, hint: String) =
-    OutlinedTextField(value, change, Modifier.fillMaxWidth(), placeholder = { Text(hint) }, singleLine = true, shape = CircleShape,
+    OutlinedTextField(value, change, Modifier.fillMaxWidth(), placeholder = { Text(hint) }, singleLine = true, shape = RoundedCornerShape(15.dp),
         leadingIcon = { Icon(Icons.Filled.Search, null) })

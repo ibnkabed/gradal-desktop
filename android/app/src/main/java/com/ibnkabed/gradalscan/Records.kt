@@ -132,7 +132,7 @@ fun Store.record(cls: SchoolClass): GradeTable {
 /** Every counted paper with its marks, one page each, in the class lists' order. */
 fun Store.gradedPapers(quiz: Quiz): ByteArray {
     val order = classes(quiz).flatMap { students(it) }.mapIndexed { i, s -> s.id to i }.toMap()
-    return GradedPage.pdf(countedScans(quiz).sortedWith(compareBy({ order[it.studentId] ?: Int.MAX_VALUE }, { it.gradalId })).map { gradedPage(it, quiz) }, bubbleRadius)
+    return GradedPage.pdf(countedScans(quiz).sortedWith(compareBy({ order[it.studentId] ?: Int.MAX_VALUE }, { it.gradalId })).asSequence().flatMap { gradedPages(it, quiz) }, bubbleRadius)
 }
 
 /** Writes a file to send, named for the teacher. */

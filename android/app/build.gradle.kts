@@ -11,10 +11,10 @@ val sign = Properties().apply {
     if (f.exists()) f.inputStream().use { load(it) }
 }
 
-// The answer-sheet layout is the repository's shared/sheet-layouts.json, the same file the computer prints from.
+// The layouts are the repository's shared/ files, the same ones the computer prints from.
 val layoutAssets = layout.buildDirectory.dir("generated/layoutAssets").get().asFile
 val copyLayout by tasks.registering(Copy::class) {
-    from(rootProject.file("../shared/sheet-layouts.json"))
+    from(rootProject.file("../shared/sheet-layouts.json"), rootProject.file("../shared/paper-layout.json"))
     into(layoutAssets)
 }
 
@@ -44,7 +44,7 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = 1 + commitCount     // the base is never lowered
-        versionName = "1.0"
+        versionName = "1.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

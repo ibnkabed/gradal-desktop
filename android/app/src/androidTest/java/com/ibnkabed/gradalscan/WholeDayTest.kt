@@ -71,12 +71,17 @@ class WholeDayTest {
         val ar = c.getString("language") == "ar"; val quiz = c.getString("quiz"); val student = c.getString("student")
         val photo = File(ctx.cacheDir, "photo.jpg").apply { writeBytes(URL("http://10.0.2.2:47816/photo.jpg").readBytes()) }
 
+        val long = c.getJSONObject("long")
+        val pages = Array(long.getInt("pages")) { n ->                  // the last page first: any order will do
+            File(ctx.cacheDir, "page-$n.jpg").apply { writeBytes(URL("http://10.0.2.2:47816/page-${long.getInt("pages") - n}.jpg").readBytes()) }.path
+        }
+
         // the link code as the camera's reader sees it
         val qr = GrayJpeg.gray(BitmapFactory.decodeStream(URL("http://10.0.2.2:47816/qr.png").openStream()))
         assertEquals(c.getString("link"), CodeAnalyzer.decode(qr.pixels, qr.width, qr.width, qr.height))
 
         tools.runOnMainSync { store.unlink(); store.choose(c.getString("language")) }
-        val start = Intent(ctx, MainActivity::class.java).putExtra("picture", photo.path).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val start = Intent(ctx, MainActivity::class.java).putExtra("picture", photo.path).putExtra("pages", pages).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         var scenario = ActivityScenario.launch<MainActivity>(start)
         shot("start")
 
@@ -95,6 +100,9 @@ class WholeDayTest {
         wait(shown(quiz))
         shot("tests")
         tag("scan")
+        wait(hasTestTag("waySheet"))
+        shot("which-paper")
+        tag("waySheet")
         wait(hasTestTag("result"), 40_000)
         assertTrue(find(shown(student)))
         shot("graded")
@@ -109,6 +117,27 @@ class WholeDayTest {
         shot("answers")
         tag("save")
         tag("closeScanner")
+
+        // a question paper: the test, the student, then its pages
+        tag("scan")
+        tag("wayPaper")
+        shot("which-test")
+        row(long.getString("quiz"))
+        wait(hasTestTag("pick"))
+        shot("whose-paper")
+        row(long.getString("student"))
+        wait(hasTestTag("paperDone"), 60_000)
+        assertTrue(find(hasTestTag("paperMark") and shown("${long.getInt("right")} / ")))
+        shot("question-paper")
+        tag("review")
+        wait(hasTestTag("grade"))
+        assertTrue(find(hasTestTag("grade") and shown("${long.getInt("right")} / ")))
+        Thread.sleep(1500)
+        shot("question-paper-marks")
+        tag("back")
+        wait(hasTestTag("pick"))
+        shot("whose-next")
+        tag("back")
 
         // the test: a paper entered by hand
         row(quiz)

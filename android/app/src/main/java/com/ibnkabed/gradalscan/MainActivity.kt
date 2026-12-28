@@ -41,6 +41,8 @@ sealed interface Screen {
     data class Pupil(val id: String) : Screen
     data class Paper(val scan: Scan) : Screen
     data object Scanner : Screen
+    data class Pick(val quizId: String) : Screen
+    data class PaperCamera(val quizId: String, val studentId: String) : Screen
 }
 
 class Nav {
@@ -66,6 +68,7 @@ class MainActivity : ComponentActivity() {
 
     /** The emulator has no paper in front of its camera: the tests hand the scanner a picture. */
     val testPicture get() = if (BuildConfig.DEBUG) intent?.getStringExtra("picture") else null
+    val testPages get() = if (BuildConfig.DEBUG) intent?.getStringArrayExtra("pages")?.toList() else null
 
     override fun onSaveInstanceState(outState: Bundle) { super.onSaveInstanceState(outState); outState.putInt("tab", nav.tab) }
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); offer(intent) }
@@ -80,16 +83,19 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private val light = lightColorScheme(primary = Color(0xFFC2410C), onPrimary = Color.White, primaryContainer = Color(0xFFFFE4D1), onPrimaryContainer = Color(0xFF5A1E00),
-    secondaryContainer = Color(0xFFFFE4D1), onSecondaryContainer = Color(0xFF5A1E00), background = Color(0xFFFAF8F6), surface = Color(0xFFFAF8F6),
+// Gradal's own colours: flat, light and dark
+private val light = lightColorScheme(primary = Color(0xFF14875F), onPrimary = Color.White, primaryContainer = Color(0xFFE0F2EA), onPrimaryContainer = Color(0xFF0D6446),
+    secondaryContainer = Color(0xFFE0F2EA), onSecondaryContainer = Color(0xFF0D6446), background = Color(0xFFF3F5F4), onBackground = Color(0xFF14201B), surface = Color(0xFFF3F5F4), onSurface = Color(0xFF14201B),
+    onSurfaceVariant = Color(0xFF5F6C66), outline = Color(0xFFB9C4BF), outlineVariant = Color(0xFFE2E8E5), surfaceVariant = Color(0xFFE4EAE7),
     surfaceContainer = Color.White, surfaceContainerHigh = Color.White, surfaceContainerHighest = Color.White, surfaceContainerLow = Color.White)
-private val dark = darkColorScheme(primary = Color(0xFFFFA45C), onPrimary = Color(0xFF3D1500), primaryContainer = Color(0xFF6B2C05), onPrimaryContainer = Color(0xFFFFDCC4),
-    secondaryContainer = Color(0xFF6B2C05), onSecondaryContainer = Color(0xFFFFDCC4), background = Color(0xFF14110F), surface = Color(0xFF14110F),
-    surfaceContainer = Color(0xFF211C19), surfaceContainerHigh = Color(0xFF2A2421), surfaceContainerHighest = Color(0xFF332C28), surfaceContainerLow = Color(0xFF1C1815))
+private val dark = darkColorScheme(primary = Color(0xFF1F9A6E), onPrimary = Color.White, primaryContainer = Color(0xFF143528), onPrimaryContainer = Color(0xFF7FDCB8),
+    secondaryContainer = Color(0xFF143528), onSecondaryContainer = Color(0xFF7FDCB8), background = Color(0xFF0C1210), onBackground = Color(0xFFEAF1EE), surface = Color(0xFF0C1210), onSurface = Color(0xFFEAF1EE),
+    onSurfaceVariant = Color(0xFF9AA8A2), outline = Color(0xFF3D4B45), outlineVariant = Color(0xFF26322D), surfaceVariant = Color(0xFF202B27),
+    surfaceContainer = Color(0xFF17201D), surfaceContainerHigh = Color(0xFF1C2622), surfaceContainerHighest = Color(0xFF202B27), surfaceContainerLow = Color(0xFF17201D))
 
-val good @Composable get() = if (isSystemInDarkTheme()) Color(0xFF5BD68A) else Color(0xFF15803D)
-val bad @Composable get() = if (isSystemInDarkTheme()) Color(0xFFFF8A80) else Color(0xFFC62828)
-val warn @Composable get() = if (isSystemInDarkTheme()) Color(0xFFFFB74D) else Color(0xFFB45309)
+val good @Composable get() = if (isSystemInDarkTheme()) Color(0xFF7FDCB8) else Color(0xFF14875F)
+val bad @Composable get() = if (isSystemInDarkTheme()) Color(0xFFFF8A80) else Color(0xFFC8372D)
+val warn @Composable get() = if (isSystemInDarkTheme()) Color(0xFFF2C063) else Color(0xFF9A6206)
 
 @Composable
 fun Root(store: Store, nav: Nav) {
@@ -111,6 +117,8 @@ fun Root(store: Store, nav: Nav) {
                         is Screen.Pupil -> store.student(top.id)?.let { StudentScreen(store, nav, it) } ?: Gone(nav)
                         is Screen.Paper -> PaperScreen(store, nav, top.scan)
                         Screen.Scanner -> ScannerScreen(store, nav)
+                        is Screen.Pick -> PickScreen(store, nav, top.quizId)
+                        is Screen.PaperCamera -> PaperCameraScreen(store, nav, top.quizId, top.studentId)
                     }
                 }
             }

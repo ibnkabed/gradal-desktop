@@ -54,6 +54,21 @@ def serve(language: str, out: Path) -> None:
     turned = paper.convert("RGBA").rotate(2.4, Image.BICUBIC, expand=True)
     desk.paste(turned, ((1240 - turned.width) // 2, (1700 - turned.height) // 2), turned)
     desk.save(out / "photo.jpg", quality=88)
+    # a question paper of two pages, graded for a student the teacher chooses
+    one = demo_data.questions(language)
+    more = [{**q, "text": f"{q['text']} ({n})"} for n in (1, 2, 3) for q in one]
+    long_id = service.do_quiz_save({"name": "الاختبار النهائي" if language == "ar" else "Final Test", "language": language, "date": "2026-12-27", "classIds": [cls["id"]], "questions": more, "header": quiz["paper"].get("header") or {}})["id"]
+    long = store.get("quizzes", long_id)
+    sheet = long["paperSheets"][-1]
+    marks = [a if i not in (2, 11, 25) else "" if i == 11 else next(c for c in ("AB" if len(q["bubbles"]) == 2 else "ABCD") if c != a) for i, (a, q) in enumerate(zip(long["key"], sheet["questions"]))]
+    tall = Image.open(io.BytesIO(demo_data.paper_image(service, long, marks)))
+    high = tall.height // sheet["pages"]
+    for n in range(sheet["pages"]):
+        page = tall.crop((0, n * high, tall.width, (n + 1) * high))
+        desk = Image.new("RGB", (1240, 1700), (112, 84, 62))
+        turned = page.convert("RGBA").rotate(-1.8, Image.BICUBIC, expand=True)
+        desk.paste(turned, ((1240 - turned.width) // 2, (1700 - turned.height) // 2), turned)
+        desk.save(out / f"page-{n + 1}.jpg", quality=88)
     segno.make(f"gradal://link?h=10.0.2.2,127.0.0.1&p=47815&c={CODE}", error="m").save(str(out / "qr.png"), scale=9, border=4)
 
     right = sum(a == k for a, k in zip(answers, quiz["key"]))
@@ -61,6 +76,8 @@ def serve(language: str, out: Path) -> None:
             "photo": str((out / "photo.jpg").resolve()), "quiz": quiz["name"], "quizId": quiz["id"], "className": cls["name"], "student": people[2]["name"], "studentId": people[2]["id"],
             "hand": people[3]["name"], "handId": people[3]["id"], "answers": answers, "key": quiz["key"], "right": right, "fix": f"q{DOUBLE + 1}" + answers[DOUBLE].replace(quiz["key"][DOUBLE], ""),
             "fixed": [quiz["key"][i] if i == DOUBLE else a for i, a in enumerate(answers)], "handTaps": [f"q{i + 1}{quiz['key'][i]}" for i in range(4)],
+            "long": {"quiz": long["name"], "quizId": long_id, "student": people[5]["name"], "studentId": people[5]["id"], "answers": marks, "code": sheet["code"], "pages": sheet["pages"],
+                     "photos": [str((out / f"page-{n + 1}.jpg").resolve()) for n in reversed(range(sheet["pages"]))], "right": sum(a == k for a, k in zip(marks, long["key"]))},
             "handAnswers": quiz["key"][:4] + [""] * (len(quiz["key"]) - 4)}
     # a busy computer: nobody gets an answer in the first seconds after a phone first asks, and linking must survive that
     plain, asked = service.sync.app, []
@@ -106,6 +123,14 @@ def check(out: Path) -> None:
     assert paper["hasImage"] and image and image.stat().st_size > 20_000, "the paper's photo did not arrive"
     assert hand and hand["answers"] == case["handAnswers"] and not hand["hasImage"], hand
     assert len(scans) == 2, [s["studentId"] for s in scans]
+    long = case["long"]
+    mine = [s for s in data["scans"] if s["quizId"] == long["quizId"] and not s.get("deleted")]
+    assert len(mine) == 1 and mine[0]["studentId"] == long["studentId"], mine
+    assert mine[0]["answers"] == long["answers"] and mine[0].get("paperCode") == long["code"], mine[0]
+    from PIL import Image
+    tall = Image.open(next((out / "data").rglob(f"{mine[0]['id']}.jpg")))
+    assert abs(tall.height / tall.width - long["pages"] * 297 / 210) < .02, tall.size
+    print(f"on the computer: the question paper of {long['student']}, {long['pages']} pages, {long['right']} right")
     print(f"on the computer: {case['student']} {case['fixed']} with its photo, and {case['hand']} entered by hand")
 
 
