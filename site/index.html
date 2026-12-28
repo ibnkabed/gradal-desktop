@@ -12,7 +12,7 @@
 <style>
 @font-face { font-family: Plex; src: url(fonts/IBMPlexSansArabic-Regular.ttf); font-weight: 400; font-display: swap; }
 @font-face { font-family: Plex; src: url(fonts/IBMPlexSansArabic-Bold.ttf); font-weight: 700; font-display: swap; }
-:root { --paper: #f6f7f4; --ink: #0c2230; --soft: #4c6170; --line: #d5dcd9; --card: #fff; --pc: #0f766e; --pc2: #4f46e5; --scan: #c2410c; }
+:root { --paper: #f3f5f4; --ink: #14201b; --soft: #5f6c66; --line: #dce4e0; --card: #fff; --pc: #14875f; --pc2: #0d6446; --scan: #14875f; }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
 body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.75 Plex, "Segoe UI", system-ui, sans-serif; }
@@ -160,8 +160,8 @@ footer p { margin: 5px 0; }
     <h2><span class="ar">من الكتاب إلى الدرجة</span><span class="en">From the book to the grade</span></h2>
     <ol class="steps">
       <li><b><span class="ar">اكتب الأسئلة</span><span class="en">Write the questions</span></b><span class="ar">من صفحات كتابك بالذكاء الاصطناعي وبمفتاحك المجاني، أو بنفسك. تراجعها قبل اعتمادها.</span><span class="en">From your book's pages with AI and your own free key, or yourself. You review them first.</span></li>
-      <li><b><span class="ar">اطبع الأوراق</span><span class="en">Print the papers</span></b><span class="ar">ورقة الأسئلة، ونموذج الإجابة، وورقة إجابة باسم كل طالب.</span><span class="en">The questions, the answer model, and an answer sheet with each student's name.</span></li>
-      <li><b><span class="ar">صحّح بجوالك</span><span class="en">Grade with your phone</span></b><span class="ar">وجّه الكاميرا إلى الورقة، فيعرف الاختبار والطالب ويحفظ الدرجة وحده، بلا إنترنت.</span><span class="en">Point the camera at the paper. It knows the test and the student and saves the grade, offline.</span></li>
+      <li><b><span class="ar">اطبع الأوراق</span><span class="en">Print the papers</span></b><span class="ar">ورقة واحدة للأسئلة والتصحيح، دوائرها بجانب البدائل، أو ورقة إجابة باسم كل طالب.</span><span class="en">One paper to answer and to grade, its circles beside the options, or an answer sheet with each student's name.</span></li>
+      <li><b><span class="ar">صحّح بجوالك</span><span class="en">Grade with your phone</span></b><span class="ar">وجّه الكاميرا إلى الورقة، فتظهر الأسئلة الخاطئة والدرجة وتُحفظ وحدها، بلا إنترنت.</span><span class="en">Point the camera at the paper. The wrong answers and the grade show and are saved, offline.</span></li>
       <li><b><span class="ar">اقرأ النتائج</span><span class="en">Read the results</span></b><span class="ar">تصل الدرجات إلى الكمبيوتر، ومعها المهارات الضعيفة ومن يحتاج إليك أولًا.</span><span class="en">The grades reach the computer, with the weak skills and who needs you first.</span></li>
     </ol>
     <iframe src="https://www.youtube-nocookie.com/embed/WdonDtOXY3U" title="Gradal Desktop" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
@@ -173,6 +173,7 @@ footer p { margin: 5px 0; }
         <h2><span class="ar">كل الصلاحيات على الكمبيوتر</span><span class="en">Everything on the computer</span></h2>
         <ul class="feat ar">
           <li><b>كتاب المنهج</b> ملف PDF، تختار صفحاته وعدد أسئلة كل قسم.</li>
+          <li><b>ورقة أسئلة تصحّح نفسها:</b> يجيب الطالب على ورقة الأسئلة، ولا يحتاج إلى ورقة إجابة.</li>
           <li><b>الطلاب</b> من ملف Excel أو PDF، أو بلصق الأسماء.</li>
           <li><b>النتائج:</b> الإحصاءات، وكل سؤال وخياراته، والمهارات.</li>
           <li><b>من يحتاج إلى متابعتك أولًا،</b> مع السبب من أوراقه.</li>
@@ -181,6 +182,7 @@ footer p { margin: 5px 0; }
         </ul>
         <ul class="feat en">
           <li><b>Your textbook</b> as a PDF: choose the pages and how many questions each section has.</li>
+          <li><b>A question paper that is its own answer sheet:</b> students answer on it, with no second paper.</li>
           <li><b>Students</b> from an Excel or PDF list, or by pasting the names.</li>
           <li><b>Results:</b> statistics, every question and its choices, and skills.</li>
           <li><b>Who needs you first,</b> with the reason from their papers.</li>
@@ -205,12 +207,14 @@ footer p { margin: 5px 0; }
         <h2><span class="ar">خفيف على الجوال</span><span class="en">Light on the phone</span></h2>
         <ul class="feat ar">
           <li><b>التصحيح بالكاميرا</b> أو من صورة، أو بإدخال الورقة يدويًا.</li>
+          <li><b>ورقة الأسئلة بأي ترتيب:</b> تختار الطالب وتصوّر الصفحات، فتظهر أخطاؤه ودرجته، ثم الطالب التالي.</li>
           <li><b>صورة كل ورقة</b> وعليها الصحيح والخطأ، وتعدّل ما تشاء.</li>
           <li><b>سجل الدرجات</b> لكل اختبار وكل فصل، ترسله PDF أو Excel أو تطبعه أو تحفظه في جوالك.</li>
           <li><b>المزامنة وحدها:</b> ما صحّحته بعيدًا عن الكمبيوتر ينتظر في الجوال حتى تعود.</li>
         </ul>
         <ul class="feat en">
           <li><b>Grade with the camera,</b> from a picture, or by hand.</li>
+          <li><b>Question papers in any page order:</b> choose the student and take the pages; the mistakes and the mark show, then the next student.</li>
           <li><b>Every paper's picture</b> with right and wrong marked; change what you want.</li>
           <li><b>The grade record</b> for each test and class: send it as PDF or Excel, print it, or save it on the phone.</li>
           <li><b>Syncs by itself:</b> what you grade away from the computer waits on the phone until you are back.</li>

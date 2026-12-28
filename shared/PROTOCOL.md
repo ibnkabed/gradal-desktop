@@ -37,12 +37,16 @@ From then on only that phone and that computer know the key. Removing the phone 
 `{"accepted": [ids], "refused": [ids], "rev": <rev>, "epoch": "<epoch>", "full": <bool>, "records": {"classes": [], "students": [], "quizzes": [], "scans": []}, "school": {"schoolName": "", "teacher": ""}}`
 
 - A sent paper has `id, quizId, studentId, gradalId, answers, scannedAt, updatedAt, edited, deleted`, and `image` (base64 JPEG,
-  at most 4 MB) the first time. The newer `updatedAt` wins; the phone's clock is corrected with `now`.
+  at most 4 MB) the first time. A paper graded on its question paper also has `paperCode`, the code of the layout it was printed in;
+  its photo is one JPEG with the pages under each other, page 1 on top. The newer `updatedAt` wins; the phone's clock is corrected with `now`.
 - `refused`: the test does not exist on the computer. The phone keeps the paper and does not send it again.
 - `records` holds everything changed after `since`, with `deleted: true` for what was deleted. The computer's record replaces
   the phone's, unless the phone's own is still waiting to be sent.
 - `epoch` changes when a backup is restored on the computer. Then, and on the first sync, `full` is true: the phone drops
   everything that is not waiting, then stores the records.
+- A written test carries `paperSheets`, at most four, the current one last: each printed layout of its question paper, as
+  `{"code", "version", "pages", "questions": [{"page": 1, "bubbles": [[x, y], ...]}]}` in millimetres. The page's barcode holds that code
+  and the page, from 0. A phone that does not know them ignores them.
 - Never sent to a phone: the questions' text, national ids, AI keys, drafts.
 
 ### image

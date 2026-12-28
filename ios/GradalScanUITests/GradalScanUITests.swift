@@ -11,7 +11,7 @@ final class GradalScanUITests: XCTestCase {
         let long: Long
 
         struct Long: Decodable {
-            let quiz, student: String
+            let quiz, quizId, student: String
             let photos: [String]
             let right: Int
         }
@@ -119,7 +119,7 @@ final class GradalScanUITests: XCTestCase {
         // a question paper: the test, the student, then its pages
         wait(app.buttons["scan"]).tap()
         wait(app.buttons["wayPaper"]).tap()
-        let long = wait(app.collectionViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", c.long.quiz)).firstMatch)
+        let long = wait(app.buttons["test-\(c.long.quizId)"])
         Thread.sleep(forTimeInterval: 1)
         shot("which-test")
         long.tap()

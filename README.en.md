@@ -33,14 +33,16 @@ Either phone works with either computer.
 
 - **Writes the questions from your book:** add it as a PDF, choose the pages, set the sections and how many questions each has, then review and edit before approving. Or write them yourself.
 - **With your own free key:** it uses an AI provider you choose, such as Gemini, with a free key you paste once and your system keeps.
-- **Prints every paper:** the questions, the answer model, and an answer sheet with each student's name and number.
+- **One paper to answer and to grade:** the answer circles are beside each question's options, so students answer on the question paper itself and your phone grades it. A separate answer sheet with each student's name and number is there too, and the answer model.
 - **Knows your students:** from an Excel or PDF list, or by pasting the names.
 - **Explains the results:** statistics, every question, weak skills, who needs you first and why, and groups for the next lesson.
-- **Keeps and exports:** the grade record as PDF and Excel, the graded papers, and a full backup.
+- **Keeps and exports:** the grade record as PDF and Excel, the graded papers with right, wrong and the mark on them, and a full backup.
+- **Light and dark,** following the computer or the phone.
 
 ## On the phone
 
-- **Point the camera at the paper:** it knows the test and the student, grades it and saves it by itself, offline. It also reads a picture, and takes a paper by hand.
+- **The question paper:** choose the student, then take the pages in any order; the wrong answers and the mark show at once, then the next student.
+- **The answer sheet:** point the camera at it; it knows the test and the student, grades it and saves it by itself, offline. It also reads a picture, and takes a paper by hand.
 - **Review any paper:** its picture with right and wrong marked, and change what you want.
 - **The grade record:** totals, sections or every question, and per class; send it as PDF or Excel, print it, or save it the phone's usual ways.
 - **Sync:** grades and pictures reach the computer by themselves while both are on the same Wi-Fi. What you grade elsewhere waits on the phone until you are back.

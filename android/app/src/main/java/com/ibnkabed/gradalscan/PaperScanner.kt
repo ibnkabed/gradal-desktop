@@ -223,7 +223,7 @@ fun GradingChoice(store: Store, nav: Nav, quizId: String?, close: () -> Unit) {
         Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp).navigationBarsPadding(), Arrangement.spacedBy(12.dp)) {
             Text(if (choosing) tr("أي اختبار؟", "Which test?") else tr("أي ورقة تصحح؟", "Which paper?"), fontSize = 21.sp, fontWeight = FontWeight.Bold)
             if (choosing) LazyColumn(Modifier.heightIn(max = 420.dp)) {
-                item { Panel { quizzes.forEach { q -> Line(click = { pick(q) }) { Column(Modifier.weight(1f)) { Text(q.name, fontWeight = FontWeight.Bold); Text("${q.date} · ${questionsWord(q.questionCount)}", color = soft, fontSize = 14.sp) } } } } }
+                item { Panel { quizzes.forEach { q -> Line(Modifier.testTag("test-${q.id}"), { pick(q) }) { Column(Modifier.weight(1f)) { Text(q.name, fontWeight = FontWeight.Bold); Text("${q.date} · ${questionsWord(q.questionCount)}", color = soft, fontSize = 14.sp) } } } } }
             } else {
                 Way(Icons.Filled.Description, tr("ورقة الأسئلة", "Question paper"), tr("الدوائر بجانب البدائل. تختار الطالب، ثم تصوّر صفحاته بأي ترتيب.", "The circles are beside the options. Choose the student, then take the pages in any order."), "wayPaper") {
                     if (quizzes.size == 1) pick(quizzes[0]) else choosing = true

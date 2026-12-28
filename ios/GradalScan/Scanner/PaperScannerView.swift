@@ -74,6 +74,7 @@ private struct GradingWays: ViewModifier {
                         Text("\(q.date) · \(questionsWord(q.questionCount))").font(.subheadline).foregroundStyle(.secondary)
                     }
                 }
+                .accessibilityIdentifier("test-\(q.id)")
             }
             .flat().navigationTitle(tr("أي اختبار؟", "Which test?")).navigationBarTitleDisplayMode(.inline)
         }

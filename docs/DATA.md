@@ -17,4 +17,8 @@ key accepts one letter or several (`"B"`, `"AC"`), and an empty key is a questio
 blank and two letters when two were marked, which never earns the point. A paper earns the points of each question whose
 single marked letter the key accepts. When a student has more than one paper in a test, the newest counts.
 
+A written test also keeps `paperSheets`: where the circles sit on its question paper, page by page. When a change to the
+questions moves the circles, the test gets a new layout with its own code, and the last four stay, so papers printed before
+the change are still graded. A paper graded that way has `paperCode`, and its photo holds all its pages, one under the other.
+
 A backup, made from the app's settings, is one ZIP with the data, the photos and the books.

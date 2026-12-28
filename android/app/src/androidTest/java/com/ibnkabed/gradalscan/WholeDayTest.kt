@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.view.accessibility.AccessibilityNodeInfo
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasTestTag
@@ -41,7 +42,19 @@ class WholeDayTest {
     private val store get() = (ctx.applicationContext as ScanApp).store
     private var step = 0
 
+    /** On a busy machine the emulator's home screen may stop answering, and Android puts its window over the app. */
+    private fun putAwaySystemErrors() {
+        val end = System.currentTimeMillis() + 10_000
+        while (System.currentTimeMillis() < end) {
+            val button = tools.uiAutomation.rootInActiveWindow?.let { root -> listOf("android:id/aerr_wait", "android:id/aerr_close").firstNotNullOfOrNull { root.findAccessibilityNodeInfosByViewId(it).firstOrNull() } } ?: return
+            button.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+            Thread.sleep(500)
+        }
+        throw AssertionError("An Android error window stays over the app")
+    }
+
     private fun shot(name: String) {
+        putAwaySystemErrors()
         rule.waitForIdle(); Thread.sleep(700)
         val folder = File(ctx.getExternalFilesDir(null), "screens").apply { mkdirs() }
         tools.uiAutomation.takeScreenshot()?.let { b -> File(folder, "%02d-%s.png".format(++step, name)).outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } }
@@ -55,6 +68,7 @@ class WholeDayTest {
 
     /** Scrolls to it when it is further down the list. */
     private fun tap(m: SemanticsMatcher) {
+        putAwaySystemErrors()
         if (runCatching { rule.waitUntil(2_500) { find(m) } }.isFailure) rule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(m)
         wait(m, 5_000)
         runCatching { rule.onAllNodes(m).onFirst().performScrollTo() }      // nothing to scroll: it is in a bar
@@ -122,7 +136,7 @@ class WholeDayTest {
         tag("scan")
         tag("wayPaper")
         shot("which-test")
-        row(long.getString("quiz"))
+        tag("test-${long.getString("quizId")}")
         wait(hasTestTag("pick"))
         shot("whose-paper")
         row(long.getString("student"))
