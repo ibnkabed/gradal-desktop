@@ -26,7 +26,9 @@ class Page(FPDF):
         self.add_font("Plex", "", str(FONTS / "IBMPlexSansArabic-Regular.ttf"))
         self.add_font("Plex", "B", str(FONTS / "IBMPlexSansArabic-Bold.ttf"))
         self.add_font("Math", "", str(FONTS / "NotoSansMath-Regular.ttf"))
-        self.set_fallback_fonts(["Math"], exact_match=False)
+        for style, name in (("", "Regular"), ("B", "Bold")):              # charges and small letters neither font above has: NH₄⁺, xⁿ
+            self.add_font("Signs", style, str(FONTS / f"Arimo-Signs-{name}.ttf"))
+        self.set_fallback_fonts(["Math", "Signs"], exact_match=False)
         self.set_text_shaping(True)
         self.set_title(title)
         self.set_creator(f"Gradal Desktop {VERSION}")

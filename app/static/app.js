@@ -7,6 +7,26 @@ const t = (k, o) => { let s = (W[k] || [k, k])[ar() ? 0 : 1]; for (const n in o 
 // Arabic counts: 3-10 take the plural, the rest the singular (the only numbers met here are 0 and up)
 const many = (k, n) => t(ar() && !(n % 100 >= 3 && n % 100 <= 10) ? k + "1" : k, {n});
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+// ---------- formulas ----------
+// A formula with Latin digits or letters is read from the left also inside an Arabic sentence: the same patterns and cases as
+// gd/formula.py. Only what is shown passes through here, never a value that is saved.
+const FORMULA = {piece: /(?:[(\[⟨\{](?=[^()\[\]⟨⟩\{\}]*[,،;]|[\[(])(?:[^()\[\]⟨⟩\{\}\n\u0600-\u060b\u060d-\u06ff←]|[(\[⟨\{][^()\[\]⟨⟩\{\}\n\u0600-\u060b\u060d-\u06ff←]*[)\]⟩\}])*[)\]⟩\}]|\|[^|\n\u0600-\u06ff←]*;[^|\n\u0600-\u06ff←]*\||[A-Za-z0-9½⅓⅔¼¾⅕-⅞√∛∜∫∑Σπσα∠~ℓ(\[|]|[²³¹⁰⁴-⁹₀-₉]+(?=[A-Za-z√])|[\-−+](?=[A-Za-z0-9(√]))(?:[(\[⟨\{](?=[^()\[\]⟨⟩\{\}]*[,،;]|[\[(])(?:[^()\[\]⟨⟩\{\}\n\u0600-\u060b\u060d-\u06ff←]|[(\[⟨\{][^()\[\]⟨⟩\{\}\n\u0600-\u060b\u060d-\u06ff←]*[)\]⟩\}])*[)\]⟩\}]|\|[^|\n\u0600-\u06ff←]*;[^|\n\u0600-\u06ff←]*\||[A-Za-z0-9√∛∜∫∑Σ∞πθλµμσαΩΔ∠∘≅∥→⇌~ℓ′`_)\]−+\-*×÷·=<>≤≥≠^°%\/ ²³¹⁰⁴-⁹⁻⁺ⁿ₀-₉₋ₓᵢᵣᴬ½⅓⅔¼¾⅕-⅞\u200e]+|[(\[|]|(?<=[0-9])[.,:](?=[0-9]))*/g, signs: /[\-−+*×÷=<>≤≥≠^√∛∜∫∑Σ∠∘≅∥→⇌′`_\/|⁺⁻ⁿ½⅓⅔¼¾⅕-⅞⟨\{]|[(\[].*[,،;]/, lead: /^(?:[ =<>≤≥≠+×÷*·^\/→⇌]|[\-−]\s)+/, trail: /[ =<>≤≥≠+\-−*×÷·^\/→⇌]+$/};
+function wrapFormula(run) {
+  const open = []; let cut = -1;
+  for (let i = 0; i < run.length && cut < 0; i++) { if ("([".includes(run[i])) open.push(i); else if (")]".includes(run[i]) && open.pop() == null) cut = i; }
+  if (cut < 0 || open.length && open[0] < cut) cut = open.length ? open[0] : cut;      // a bracket whose partner is outside stays outside
+  if (cut >= 0) return wrapFormula(run.slice(0, cut)) + run[cut] + wrapFormula(run.slice(cut + 1));
+  const f = run.replace(FORMULA.trail, "").replace(FORMULA.lead, ""), at = run.indexOf(f);
+  return /[A-Za-z0-9½⅓⅔¼¾⅕-⅞]/.test(f) && FORMULA.signs.test(f) ? run.slice(0, at) + "\u2066" + f + "\u2069" + run.slice(at + f.length) : run;
+}
+// 10 + 2م stays as written: its last number belongs to the Arabic letter
+const isolate = t => t.replace(FORMULA.piece, (run, at) => !/[A-Za-z]/.test(run) && /[0-9]$/.test(run) && /[\u0621-\u064a]/.test(t[at + run.length] || "") ? run : wrapFormula(run));
+const hasArabic = t => /[\u0600-\u06ff]/.test(t);
+const shown = t => String(t ?? "").split("\n").map(l => !l.trim() ? l : hasArabic(l) ? "\u200f" + isolate(l) : "\u2066" + l + "\u2069").join("\n");
+const rich = t => esc(shown(t));
+// a field holding a formula alone is written and read from the left
+const dirOf = (t, rtl) => rtl && !(/[A-Za-z0-9]/.test(t || "") && !hasArabic(t)) ? "rtl" : "ltr";
+// ---------- end of formulas ----------
 const top_ = () => stack[stack.length - 1];
 const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 const I = {
@@ -138,7 +158,7 @@ const V = {
   bank(p) {
     const d = fromServer("bank" + p.lang + (p.find || ""), "bank", {language: p.lang, find: p.find || ""}), g = d && pages(p, d.questions, fit(74, 47 + 47 + 40));
     return {title: t("fromBank"), html: `<div class="bar"><input data-m="find" data-lazy placeholder="${t("search")}" value="${esc(p.find || "")}" aria-label="${t("search")}">${p.fixed ? "" : `<div style="width:120px">${sel("", "lang", p.lang, [["ar", t("arabic")], ["en", t("english")]], `aria-label="${t("language")}"`)}</div>`}</div>
-      ${!d ? waiting : `<div class="list">${g.items.map(q => { const on = p.picked.some(x => x.text === q.text); return `<button class="row" style="height:74px" data-a="pick" data-x="${esc(q.text)}" aria-pressed="${on}"><input type="checkbox" tabindex="-1" ${on ? "checked" : ""}><span class="grow"><b style="white-space:normal;max-height:42px;font-size:13px;line-height:21px" dir="auto">${esc(q.text)}</b><small>${esc([q.skill, q.subject, q.from].filter(Boolean).join(" · "))}</small></span></button>`; }).join("") || empty("archive", t("bankEmpty"), "")}</div>${g.bar}`}
+      ${!d ? waiting : `<div class="list">${g.items.map(q => { const on = p.picked.some(x => x.text === q.text); return `<button class="row" style="height:74px" data-a="pick" data-x="${esc(q.text)}" aria-pressed="${on}"><input type="checkbox" tabindex="-1" ${on ? "checked" : ""}><span class="grow"><b style="white-space:normal;max-height:42px;font-size:13px;line-height:21px" dir="auto">${rich(q.text)}</b><small>${rich([q.skill, q.subject, q.from].filter(Boolean).join(" · "))}</small></span></button>`; }).join("") || empty("archive", t("bankEmpty"), "")}</div>${g.bar}`}
       <button class="b p w" data-a="picked" ${p.picked.length ? "" : "disabled"}>${t("addN", {n: p.picked.length})}</button>`};
   },
   print(p) {
@@ -183,9 +203,9 @@ const V = {
   group(p) {
     const g = p.group, d = fromServer("les" + p.id + (p.classId || "") + g.id, "lesson", {quizId: p.id, classId: p.classId || "", groupId: g.id});
     const l = d && d.lesson, names = g.students.map(s => s.name), at = pages(p, names, 8);
-    return {title: g.skill, sub: g.classWide ? t("wholeClass") : t("followUp"), html: `${g.mistake ? `<div class="panel"><span class="lab">${t("mistake")}</span>${esc(g.mistake)}</div>` : ""}
+    return {title: g.skill, sub: g.classWide ? t("wholeClass") : t("followUp"), html: `${g.mistake ? `<div class="panel"><span class="lab">${t("mistake")}</span>${rich(g.mistake)}</div>` : ""}
       <div class="panel"><span class="lab">${many("studentsN", names.length)}</span><div class="g2" style="gap:3px 10px">${at.items.map(n => `<div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(n)}</div>`).join("")}</div>${at.bar}</div>
-      ${!d ? waiting : l ? `<div class="panel grow sel" style="overflow:hidden"><span class="lab">${t("activity")}</span><div dir="auto" style="white-space:pre-line;max-height:126px;overflow:hidden">${esc(l.activity)}</div><span class="lab" style="margin-top:8px">${t("exercises")}</span>${l.exercises.map(e => `<div dir="auto" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">• ${esc(e.text)}</div>`).join("")}<div class="muted" style="margin-top:8px">${t("followQuiz", {n: l.quiz.length})}</div></div>
+      ${!d ? waiting : l ? `<div class="panel grow sel" style="overflow:hidden"><span class="lab">${t("activity")}</span><div dir="auto" style="white-space:pre-line;max-height:126px;overflow:hidden">${rich(l.activity)}</div><span class="lab" style="margin-top:8px">${t("exercises")}</span>${l.exercises.map(e => `<div dir="auto" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">• ${rich(e.text)}</div>`).join("")}<div class="muted" style="margin-top:8px">${t("followQuiz", {n: l.quiz.length})}</div></div>
         <div class="g2"><button class="b p" data-a="printLesson" data-x="lesson">${icon("print")}${t("printLesson")}</button><button class="b" data-a="printLesson" data-x="lesson-teacher">${t("printTeacher")}</button></div><button class="b w s" data-a="makeLesson">${icon("undo")}${t("remake")}</button>`
       : `<div class="grow"></div><div class="muted">${t("lessonHint")}</div><button class="b p w" data-a="makeLesson">${icon("spark")}${t("makeLesson")}</button>`}`};
   },
@@ -280,9 +300,9 @@ function questionPage(p, m) {
   if (!m.questions.length) return empty("pen", t("noQuestions"), t("noQuestionsSub")) + add;
   const i = p.pg = Math.min(p.pg || 0, m.questions.length - 1), q = m.questions[i], k = `m.questions.${i}`, dir = m.language === "ar" ? "rtl" : "ltr";
   return `<div class="bar"><b class="grow">${t("question")} ${i + 1} <span class="tag m">${t(q.kind)}</span></b>${m.bookId ? `<button class="b s" data-a="another">${icon("spark")}${t("another")}</button>` : ""}<button class="ib" data-a="dropQ" aria-label="${t("del")}" title="${t("del")}">${icon("trash")}</button></div>
-    <textarea data-m="${k}.text" rows="3" dir="${dir}" maxlength="600" placeholder="${t("qText")}" aria-label="${t("qText")}">${esc(q.text)}</textarea>
+    <textarea data-m="${k}.text" rows="3" data-dir="${dir}" dir="${dirOf(q.text, dir === "rtl")}" maxlength="600" placeholder="${t("qText")}" aria-label="${t("qText")}">${esc(q.text)}</textarea>
     ${q.kind === "tf" ? `<div class="g2">${[0, 1].map(j => `<button class="b ${q.answer === j ? "p" : ""}" data-a="right" data-x="${j}">${t(j ? "falsity" : "truth")}</button>`).join("")}</div>`
-      : q.options.map((o, j) => `<div class="opt" dir="${dir}"><button class="bub ${q.answer === j ? "on" : ""}" data-a="right" data-x="${j}" aria-pressed="${q.answer === j}">${letter(j, m.language)}</button><input data-m="${k}.options.${j}" value="${esc(o)}" maxlength="200" aria-label="${t("option")} ${letter(j, m.language)}"></div>`).join("")}
+      : q.options.map((o, j) => `<div class="opt" dir="${dir}"><button class="bub ${q.answer === j ? "on" : ""}" data-a="right" data-x="${j}" aria-pressed="${q.answer === j}">${letter(j, m.language)}</button><input data-m="${k}.options.${j}" data-dir="${dir}" dir="${dirOf(o, dir === "rtl")}" value="${esc(o)}" maxlength="200" aria-label="${t("option")} ${letter(j, m.language)}"></div>`).join("")}
     <div style="display:grid;grid-template-columns:1fr 90px;gap:9px">${field(t("skill"), `${k}.skill`, q.skill || "", `maxlength="60" dir="${dir}"`)}${field(t("points"), `m.points.${i}`, m.points[i] ?? 1, 'type="number" min="0" max="100" step="0.25"')}</div>
     <div class="grow"></div>${turner("pg", i, m.questions.length)}${add}`;
 }
@@ -316,12 +336,12 @@ function questionList(p, d, q, used) {
 function skillList(p, d, q, used) {
   if (!d.hasSkills) return empty("target", t("noSkills"), "");
   const g = pages(p, d.skills, fit(74, 45 + used + 40));
-  return `<div class="list">${g.items.map(r => `<div class="row" style="height:74px"><div class="grow"><b>${esc(r.skill)}</b><div class="bar" style="margin:3px 0"><div class="meter"><i class="${level(r.percent)}" style="width:${r.percent}%"></i></div><span class="n">${pct(r.percent)}</span></div><small>${t("below60", {n: r.below.length})}${r.below.length ? ": " + esc(r.below.map(x => x.name).join(ar() ? "، " : ", ")) : ""}${r.early ? " · " + t("early") : ""}</small></div></div>`).join("")}</div>${g.bar}`;
+  return `<div class="list">${g.items.map(r => `<div class="row" style="height:74px"><div class="grow"><b>${rich(r.skill)}</b><div class="bar" style="margin:3px 0"><div class="meter"><i class="${level(r.percent)}" style="width:${r.percent}%"></i></div><span class="n">${pct(r.percent)}</span></div><small>${t("below60", {n: r.below.length})}${r.below.length ? ": " + esc(r.below.map(x => x.name).join(ar() ? "، " : ", ")) : ""}${r.early ? " · " + t("early") : ""}</small></div></div>`).join("")}</div>${g.bar}`;
 }
 function groupList(p, d, q, used) {
   if (!d.hasSkills) return empty("target", t("noSkills"), "");
   const g = pages(p, d.groups, fit(64, 45 + used + 40));
-  return d.groups.length ? `<div class="list">${g.items.map(r => `<button class="row" style="height:64px" data-a="group" data-x="${esc(r.id)}"><span class="grow"><b>${esc(r.skill)}</b><small>${esc(r.mistake || many("studentsN", r.students.length))}</small></span>${r.ready ? icon("check") : ""}<span class="tag ${r.classWide ? "w" : "m"}">${r.classWide ? t("wholeClass") : many("studentsN", r.students.length)}</span></button>`).join("")}</div>${g.bar}` : empty("check", t("noGroups"), "");
+  return d.groups.length ? `<div class="list">${g.items.map(r => `<button class="row" style="height:64px" data-a="group" data-x="${esc(r.id)}"><span class="grow"><b>${rich(r.skill)}</b><small>${r.mistake ? rich(r.mistake) : esc(many("studentsN", r.students.length))}</small></span>${r.ready ? icon("check") : ""}<span class="tag ${r.classWide ? "w" : "m"}">${r.classWide ? t("wholeClass") : many("studentsN", r.students.length)}</span></button>`).join("")}</div>${g.bar}` : empty("check", t("noGroups"), "");
 }
 
 // ---------- the test being edited ----------
@@ -421,6 +441,7 @@ document.addEventListener("click", async e => {
 document.addEventListener("input", e => {
   const el = e.target, path = el.dataset.m;
   if (!path) return;
+  if (el.dataset.dir) el.dir = dirOf(el.value, el.dataset.dir === "rtl");
   const p = top_(), parts = path.split("."), last = parts.pop();
   let o = p;
   for (const k of parts) o = o[k];

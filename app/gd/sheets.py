@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 from functools import lru_cache
 
+from . import formula
 from .paths import LAYOUT
 from .pdf import Page, school_header
 
@@ -104,7 +105,7 @@ def draw(p: Page, quiz: dict, settings: dict, name: str = "", number: str = "", 
         p.put(x, iy - 4, T["class"], 2.9, anchor, True)
         p.put(x + 10.6, iy - 4, class_name, 2.9, anchor, fit=21.5)
     p.put(x, iy + 1.5, f"{T['code']} {quiz['code']}", 2.6, anchor, color=SOFT, rtl=rtl)
-    p.put(x, iy + 6.3, quiz.get("name") or "", 2.5, anchor, color=SOFT, fit=32)
+    p.put(x, iy + 6.3, formula.shown(quiz.get("name") or ""), 2.5, anchor, color=SOFT, fit=32)
 
     p.put(*P["idLabelAt"], T["id"], 2.8, "middle", True)
     by0, by1 = P["idBoxesY"]

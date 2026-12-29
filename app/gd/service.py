@@ -81,10 +81,12 @@ class Service:
         for q in self.store.all("quizzes"):
             asked = (q.get("paper") or {}).get("questions")
             sheets_now = q.get("paperSheets") or []
-            if asked and ("paperSheets" not in q or (sheets_now and sheets_now[-1]["version"] != graded_paper.layout()["version"])):
-                q["paperSheets"] = graded_paper.sheets_of(q, asked, sheets_now, self._new_code)
-                self.store.touch(q)
-                changed = True
+            if asked and ("paperSheets" not in q or (sheets_now and (sheets_now[-1]["version"] != graded_paper.layout()["version"] or graded_paper.has_signs(q)))):
+                made = graded_paper.sheets_of(q, asked, sheets_now, self._new_code)
+                if made != q.get("paperSheets"):
+                    q["paperSheets"] = made
+                    self.store.touch(q)
+                    changed = True
         if changed:
             self.store.save()
 

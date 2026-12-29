@@ -6,7 +6,7 @@ from __future__ import annotations
 import io
 import re
 
-from . import grading, roster
+from . import formula, grading, roster
 from .lang import tr
 from .pdf import Page
 
@@ -120,7 +120,7 @@ def pdf(d: dict, kind: str) -> bytes:
         pages = [body[i:i + per] for i in range(0, len(body), per)] or [[]]
         for number, chunk in enumerate(pages, 1):
             p.add_page()
-            p.put(W / 2, M + 3, f"{d['name']} ({d['code']})", 4.6, "middle", True, fit=W - 2 * M)
+            p.put(W / 2, M + 3, formula.shown(f"{d['name']} ({d['code']})"), 4.6, "middle", True, fit=W - 2 * M)
             sub = f"{cls['name']} — {title_of(kind)}" + (f" — {number}/{len(pages)}" if len(pages) > 1 else "")
             p.put(W / 2, M + 9, sub, 3.4, "middle", color="#444444", fit=W - 2 * M)
             y = M + 14

@@ -1,4 +1,6 @@
 Copyright © 2017 IBM Corp. with Reserved Font Name "Plex"
+Copyright 2022 Google LLC. All Rights Reserved. (Noto Sans Math)
+Copyright 2020 The Arimo Project Authors (https://github.com/googlefonts/arimo): Arimo-Signs-*.ttf hold a few of its signs only
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 

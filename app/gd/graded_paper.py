@@ -9,8 +9,10 @@ from __future__ import annotations
 
 import difflib
 import json
+import re
 from functools import lru_cache
 
+from . import formula
 from .paths import PAPER_LAYOUT
 from .pdf import MM_PT, Page, school_header
 from .sheets import BAND, LETTER, barcode
@@ -62,7 +64,10 @@ class _Block:
 
     def __init__(self, p: Page, text: str, size: float, bold: bool, rtl: bool, width: float):
         self.mm, self.bold, self.rtl = size / MM_PT, bold, rtl
-        self.lines = [line for part in str(text).split("\n") for line in _wrap(p, part, width - 0.2, self.mm, bold, rtl)]
+        self.lines = []
+        for part in str(text).split("\n"):
+            lines = _wrap(p, part, width - 0.2, self.mm, bold, rtl)
+            self.lines += formula.shown_lines(part, lines) if rtl else lines
         self.pitch = self.mm * PITCH
         self.height = len(self.lines) * self.pitch
 
@@ -205,6 +210,15 @@ def _matches(a: dict, b: dict) -> bool:
     return (a["version"], a["pages"], len(a["questions"])) == (b["version"], b["pages"], len(b["questions"])) and all(
         m["page"] == n["page"] and len(m["bubbles"]) == len(n["bubbles"]) and
         all(abs(p[k] - q[k]) < 0.2 for p, q in zip(m["bubbles"], n["bubbles"]) for k in (0, 1)) for m, n in zip(a["questions"], b["questions"]))
+
+
+def has_signs(quiz: dict) -> bool:
+    """Whether the paper holds a charge or a small letter (NH₄⁺, xⁿ). Version 1.1 had no glyph for them, so a line may break at
+    another word now and its bubbles move: the layout of such a test is checked when the app starts."""
+    drawn = [quiz.get("name") or "", *(s.get("name") or "" for s in quiz.get("sections") or [])]
+    for q in quiz["paper"]["questions"]:
+        drawn += [q["text"], *(q.get("options") or [])]
+    return bool(re.search("[\u207a-\u207f\u2071\u208a-\u209c\u1d2c-\u1d6a\u2103]", " ".join(drawn)))
 
 
 def sheets_of(quiz: dict, before: list[dict] | None, old: list[dict], new_code) -> list[dict]:

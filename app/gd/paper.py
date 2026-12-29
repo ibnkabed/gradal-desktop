@@ -1,7 +1,9 @@
 """The question paper, its answer model, and the follow-up paper of a group: A4 PDFs that need no Word."""
 from __future__ import annotations
 
-from . import lessons
+import re
+
+from . import formula, lessons
 from .pdf import Page, school_header
 
 LEFT, RIGHT, TOP, BOTTOM = 12.0, 198.0, 12.0, 283.0
@@ -36,8 +38,9 @@ class Flow:
         x, anchor = (RIGHT - indent, "end") if self.rtl else (LEFT + indent, "start")
         n = 0
         for part in str(value).split("\n"):
-            for line in self.p.lines(part, width, mm, bold, self.rtl):
-                self.p.put(x, at + mm * LEAD * (n + 0.5), line.strip(), mm, anchor, bold, color, rtl=self.rtl)
+            lines = [line.strip() for line in self.p.lines(part, width, mm, bold, self.rtl)]
+            for line in formula.shown_lines(part, lines) if self.rtl and not re.fullmatch(r"\d+\.", part) else lines:
+                self.p.put(x, at + mm * LEAD * (n + 0.5), line, mm, anchor, bold, color, rtl=self.rtl)
                 n += 1
         return n * mm * LEAD
 
@@ -113,7 +116,7 @@ def _start(title: str, quiz: dict, settings: dict) -> tuple[Flow, dict]:
     school_header(f.p, (LEFT, TOP, RIGHT, TOP + 23), settings, quiz)
     f.y = TOP + 26
     if rtl:
-        f.p.put((LEFT + RIGHT) / 2, f.y + 2.5, title, 4.4, "middle", True, fit=RIGHT - LEFT)
+        f.p.put((LEFT + RIGHT) / 2, f.y + 2.5, formula.shown(title), 4.4, "middle", True, fit=RIGHT - LEFT)
         f.y += 8
     return f, TEXT["ar" if rtl else "en"]
 
