@@ -119,6 +119,8 @@ class MacWindow:
             zoom = min(1.0, size.width / PAGE[0], size.height / PAGE[1])
             if abs(view.pageZoom() - zoom) > .005:
                 view.setPageZoom_(zoom)
+                # the page is told, so it lays itself out again in the room it has now
+                view.evaluateJavaScript_completionHandler_("setTimeout(() => dispatchEvent(new Event('resize')), 60); 0", None)
         AppHelper.callAfter(apply)
 
     def run(self) -> None:
