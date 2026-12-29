@@ -31,6 +31,14 @@ jobs:
           GRADAL_DOCUMENTS: ${{ runner.temp }}/documents
           GRADAL_KEYS: memory
         run: python tools/flyout_check.py "Gradal Desktop" "${{ runner.temp }}/window" -- python app/main.py
+      - name: The window fits every display scale
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        env:
+          GRADAL_DATA: ${{ runner.temp }}/data
+          GRADAL_DOCUMENTS: ${{ runner.temp }}/documents
+          GRADAL_KEYS: memory
+        run: python tools/scale_check.py "Gradal Desktop" 460x640 "${{ runner.temp }}/window" -- python app/main.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
