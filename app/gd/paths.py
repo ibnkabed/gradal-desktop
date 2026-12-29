@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 APP_NAME = "Gradal Desktop"
-VERSION = "1.1.1"
+VERSION = "1.1.2"
 APP_ID = "IbnKabed.GradalDesktop"
 FULL_APP_REPO = "https://github.com/ibnkabed/gradal-app"
 REPO = "https://github.com/ibnkabed/gradal-desktop"
