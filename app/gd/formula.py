@@ -9,15 +9,33 @@ from __future__ import annotations
 
 import re
 
-PIECE = re.compile(r"""(?:[(\[⟨\{](?=[^()\[\]⟨⟩\{\}]*[,،;]|[\[(])(?:[^()\[\]⟨⟩\{\}\n\u0600-\u060b\u060d-\u06ff←]|[(\[⟨\{][^()\[\]⟨⟩\{\}\n\u0600-\u060b\u060d-\u06ff←]*[)\]⟩\}])*[)\]⟩\}]|\|[^|\n\u0600-\u06ff←]*;[^|\n\u0600-\u06ff←]*\||[A-Za-z0-9½⅓⅔¼¾⅕-⅞√∛∜∫∑Σπσα∠~ℓ(\[|]|[²³¹⁰⁴-⁹₀-₉]+(?=[A-Za-z√])|[\-−+](?=[A-Za-z0-9(√]))(?:[(\[⟨\{](?=[^()\[\]⟨⟩\{\}]*[,،;]|[\[(])(?:[^()\[\]⟨⟩\{\}\n\u0600-\u060b\u060d-\u06ff←]|[(\[⟨\{][^()\[\]⟨⟩\{\}\n\u0600-\u060b\u060d-\u06ff←]*[)\]⟩\}])*[)\]⟩\}]|\|[^|\n\u0600-\u06ff←]*;[^|\n\u0600-\u06ff←]*\||[A-Za-z0-9√∛∜∫∑Σ∞πθλµμσαΩΔ∠∘≅∥→⇌~ℓ′`_)\]−+\-*×÷·=<>≤≥≠^°%/ ²³¹⁰⁴-⁹⁻⁺ⁿ₀-₉₋ₓᵢᵣᴬ½⅓⅔¼¾⅕-⅞\u200e]+|[(\[|]|(?<=[0-9])[.,:](?=[0-9]))*""")
-SIGNS = re.compile(r"""[\-−+*×÷=<>≤≥≠^√∛∜∫∑Σ∠∘≅∥→⇌′`_/|⁺⁻ⁿ½⅓⅔¼¾⅕-⅞⟨\{]|[(\[].*[,،;]""")
+PIECE = re.compile(r"""[⁻⁺][²³¹⁰⁴-⁹]+|(?:[(\[⟨\{](?=[^()\[\]⟨⟩\{\}]*[,،;]|[\[(])(?:[^()\[\]⟨⟩\{\}\n\u0600-\u060b\u060d-\u06ff←]|[(\[⟨\{][^()\[\]⟨⟩\{\}\n\u0600-\u060b\u060d-\u06ff←]*[)\]⟩\}])*[)\]⟩\}]|\|[^|\n\u0600-\u06ff←]*;[^|\n\u0600-\u06ff←]*\||[A-Za-z0-9½⅓⅔¼¾⅕-⅞√∛∜∫∑Σπσα∠~ℓ(\[|]|[²³¹⁰⁴-⁹₀-₉]+(?=[A-Za-z√])|[\-−+](?=[A-Za-z0-9(√]))(?:[(\[⟨\{](?=[^()\[\]⟨⟩\{\}]*[,،;]|[\[(])(?:[^()\[\]⟨⟩\{\}\n\u0600-\u060b\u060d-\u06ff←]|[(\[⟨\{][^()\[\]⟨⟩\{\}\n\u0600-\u060b\u060d-\u06ff←]*[)\]⟩\}])*[)\]⟩\}]|\|[^|\n\u0600-\u06ff←]*;[^|\n\u0600-\u06ff←]*\||[A-Za-z0-9√∛∜∫∑Σ∞πθλµμσαΩΔ∠∘≅∥→⇌~ℓ′`_)\]−+\-*×÷·=<>≤≥≠^°%/ ²³¹⁰⁴-⁹⁻⁺ⁿ₀-₉₋ₓᵢᵣᴬ½⅓⅔¼¾⅕-⅞\u200e]+|[(\[|]|(?<=[0-9])[.,:](?=[0-9]))*""")
+SIGNS = re.compile(r"""[\-−+*×÷=<>≤≥≠^√∛∜∫∑Σ∠∘≅∥→⇌′`_/|⁺⁻ⁿ½⅓⅔¼¾⅕-⅞⟨\{]|°[CFK]|[(\[].*[,،;]""")
 LEAD = re.compile(r"""^(?:[ =<>≤≥≠+×÷*·^/→⇌]|[\-−]\s)+""")
 TRAIL = re.compile(r"""[ =<>≤≥≠+\-−*×÷·^/→⇌]+$""")
-ARABIC, LATIN, WORD = re.compile("[\u0600-\u06ff]"), re.compile("[A-Za-z]"), re.compile("[A-Za-z0-9½⅓⅔¼¾⅕-⅞]")
+ARABIC, LATIN, WORD = re.compile("[\u0600-\u06ff]"), re.compile("[A-Za-z]"), re.compile("[A-Za-z0-9½⅓⅔¼¾⅕-⅞²³¹⁰⁴-⁹]")
+RELATION, LETTER = re.compile("[=<>≤≥≠]"), re.compile("(?:^|[^\u0621-\u064a])[\u0621-\u064a][²³¹⁰⁴-⁹]*$")
+# inside an equation read from the right, a number keeps its own sign, root, fraction and power
+SIGNED = re.compile(r"""([=<>≤≥≠×÷*·(] ?)([\-−+](?:[0-9]*√[0-9]+|[0-9]+[½⅓⅔¼¾⅕-⅞]|[0-9]+[⁻⁺][²³¹⁰⁴-⁹]+|[0-9]+(?:[.,][0-9]+)?))(?![0-9]*[\u0621-\u064a])|([0-9]*√[0-9]+|[0-9]+[½⅓⅔¼¾⅕-⅞]|[0-9]+[⁻⁺][²³¹⁰⁴-⁹]+)""")
 START, END, RTL = "\u2066", "\u2069", "\u200f"
 
 
-def _wrap(run: str) -> str:
+def _right_to_left(f: str, before: str, after: str) -> bool:
+    """Whether a run of numbers is a part of an equation with Arabic letters, which is read from the right: س + 5 = 6. Taken out of
+    it, 5 = 6 would read as س + 6 = 5. After an equals sign, س = 12 − 5, the run is a whole of its own."""
+    if LATIN.search(f):
+        return False
+    edges = (before[-1:], after[:1])
+    relation = bool(RELATION.search(f))
+    return any(e and (e in "+-−×÷*·/^" or relation and RELATION.match(e)) for e in edges) or relation and bool(LETTER.search(before)) and f[0] in "+-−"
+
+
+def _numbers(f: str, before: str) -> str:
+    edge = before[-1:] if before[-1:] in tuple("=<>≤≥≠×÷*·(") else ""
+    return SIGNED.sub(rf"\1{START}\2\3{END}", edge + f)[len(edge):]
+
+
+def _wrap(run: str, before: str, after: str) -> str:
     opened, cut = [], None
     for i, c in enumerate(run):
         if c in "([":
@@ -30,19 +48,26 @@ def _wrap(run: str) -> str:
     cuts = [x for x in (cut, opened[0] if opened else None) if x is not None]
     if cuts:                                  # a bracket whose partner is outside stays outside
         c = min(cuts)
-        return _wrap(run[:c]) + run[c] + _wrap(run[c + 1:])
+        return _wrap(run[:c], before, run[c:] + after) + run[c] + _wrap(run[c + 1:], before + run[:c + 1], after)
     f = LEAD.sub("", TRAIL.sub("", run))
     if not WORD.search(f) or not SIGNS.search(f):
         return run
     at = run.index(f)
-    return run[:at] + START + f + END + run[at + len(f):]
+    end = at + len(f)
+    if _right_to_left(f, (before + run[:at]).rstrip(" "), (run[end:] + after).lstrip(" ")):
+        return run[:at] + _numbers(f, (before + run[:at]).rstrip(" ")) + run[end:]
+    return run[:at] + START + f + END + run[end:]
 
 
 def isolate(text: str) -> str:
     def one(m: re.Match) -> str:
-        run, after = m[0], text[m.end():m.end() + 1]
+        run, before, after = m[0], text[:m.start()], text[m.end():]
         # 10 + 2م stays as written: its last number belongs to the Arabic letter
-        return run if not LATIN.search(run) and re.search("[0-9]$", run) and re.match("[\u0621-\u064a]", after) else _wrap(run)
+        if not LATIN.search(run) and re.search("[0-9]$", run) and re.match("[\u0621-\u064a]", after):
+            return _numbers(run, before.rstrip(" "))
+        if run[0] in "⁻⁺":                    # the power of an Arabic letter, س⁻¹
+            return START + run + END
+        return _wrap(run, before, after)
     return PIECE.sub(one, text)
 
 
