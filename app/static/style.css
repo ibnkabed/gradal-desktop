@@ -23,7 +23,7 @@ header small{display:block;color:var(--muted);font-size:11.5px;white-space:nowra
 .ib{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--card);box-shadow:var(--shade);flex:none}
 .ib:hover,button.row:hover,.tile:hover:not(:disabled){background:var(--fill)}
 [dir=rtl] .flip{transform:scaleX(-1)}
-main{flex:1;min-height:0;padding:12px 14px;display:flex;flex-direction:column;gap:9px;overflow:hidden}
+main{flex:1;min-height:0;padding:12px 14px;display:flex;flex-direction:column;gap:9px;overflow:hidden auto;scrollbar-width:thin}
 nav{height:56px;flex:none;display:flex;border-top:1px solid var(--line);background:var(--card)}
 nav button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11.5px;color:var(--muted)}
 nav button.on{color:var(--green-ink);font-weight:700}

@@ -349,3 +349,14 @@ def test_window_module_loads_on_a_mac():
     code = ("import ctypes, sys; sys.platform = 'darwin'; ctypes.__dict__.pop('WinDLL', None); "
             "from gd.flyout import file_types; assert file_types('pdf') == ('PDF (*.pdf)',)")
     subprocess.run([sys.executable, "-c", code], check=True)
+
+
+def test_the_window_is_whole_on_every_screen():
+    """The page keeps its own size at every display scale, and is drawn smaller where the screen is too short for it."""
+    from gd.flyout import HEIGHT, WIDTH, fit
+    assert fit((0, 0, 1920, 1032), 1) == (WIDTH, HEIGHT, 1.0)
+    assert fit((0, 0, 1920, 1008), 1.5) == (round(WIDTH * 1.5), round(HEIGHT * 1.5), 1.0)
+    for room, scale in ((996, 1.75), (708, 1.25), (696, 1.5)):
+        width, height, zoom = fit((0, 0, 1366, room), scale)
+        assert height <= room and zoom < 1
+        assert abs(height / (scale * zoom) - HEIGHT) < 1 and abs(width / (scale * zoom) - WIDTH) < 1

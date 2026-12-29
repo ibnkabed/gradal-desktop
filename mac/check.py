@@ -68,3 +68,17 @@ print("window", mine[0], "colours", shades)
 subprocess.run([str(APP), "--quit"], check=True)
 assert app.wait(40) == 0
 print("the app opened, answered and closed")
+
+# A Mac set to larger text leaves less height than the window's own: it opens inside it, and the page is drawn whole.
+short = picture.with_name("mac-short.png")
+app = subprocess.Popen([str(APP)], env=os.environ | {"GRADAL_PICTURE": str(short), "GRADAL_ROOM": "550"})
+for _ in range(60):
+    if short.exists():
+        break
+    time.sleep(1)
+mine = [dict(w["kCGWindowBounds"]) for w in CGWindowListCopyWindowInfo(kCGWindowListOptionOnScreenOnly, kCGNullWindowID)
+        if w["kCGWindowOwnerPID"] == app.pid and w["kCGWindowBounds"]["Height"] > 300]
+assert mine and mine[0]["Height"] <= 550, mine
+print("on a short screen", mine[0])
+subprocess.run([str(APP), "--quit"], check=True)
+assert app.wait(40) == 0

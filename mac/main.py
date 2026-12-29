@@ -26,6 +26,14 @@ LOCK = DATA / "running.lock"
 AGENT_ID = "io.github.ibnkabed.gradaldesktop"
 AGENT = Path.home() / "Library" / "LaunchAgents" / f"{AGENT_ID}.plist"
 WIDTH, HEIGHT = 480, 700
+PAGE = (460, 640)             # the page's own size: a smaller window draws it smaller, and nothing is cut off
+
+
+def room() -> int:
+    """The height between the menu bar and the Dock, in points (GRADAL_ROOM: another one, for the build's check)."""
+    from AppKit import NSScreen
+    return int(os.environ.get("GRADAL_ROOM") or NSScreen.mainScreen().visibleFrame().size.height)
+
 
 log = logging.getLogger("gd.mac")
 
@@ -100,11 +108,26 @@ class MacWindow:
         time.sleep(6)
         AppHelper.callAfter(lambda: BrowserView.instances[self.window.uid].webview.takeSnapshotWithConfiguration_completionHandler_(None, save))
 
+    def _fit(self, *_size) -> None:
+        """Keeps the whole page in the window, on a short screen too."""
+        from PyObjCTools import AppHelper
+        from webview.platforms.cocoa import BrowserView
+
+        def apply():
+            view = BrowserView.instances[self.window.uid].webview
+            size = view.frame().size
+            zoom = min(1.0, size.width / PAGE[0], size.height / PAGE[1])
+            if abs(view.pageZoom() - zoom) > .005:
+                view.setPageZoom_(zoom)
+        AppHelper.callAfter(apply)
+
     def run(self) -> None:
         import webview
-        self.window = webview.create_window(APP_NAME, self.url, width=WIDTH, height=HEIGHT, resizable=True, min_size=(460, 640),
+        self.window = webview.create_window(APP_NAME, self.url, width=WIDTH, height=min(HEIGHT, room()), resizable=True, min_size=(322, 476),
                                             minimized=self.start_hidden, background_color="#f3f5f4", text_select=True)
         self.window.events.closing += self._closing
+        self.window.events.loaded += self._fit
+        self.window.events.resized += self._fit
         if os.environ.get("GRADAL_PICTURE"):
             self.window.events.loaded += lambda: threading.Thread(target=self._picture, args=(os.environ["GRADAL_PICTURE"],), daemon=True).start()
         webview.start(private_mode=False, storage_path=str(DATA / "webview"))
