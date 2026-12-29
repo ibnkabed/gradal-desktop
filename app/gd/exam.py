@@ -20,6 +20,14 @@ SECTION_NAMES = {"ar": {"mcq": "اختيار من متعدد", "tf": "صح أو 
 TRANSCRIBE = ("Transcribe all the text of these pages faithfully, in their original language and reading order. "
               "Plain text only, no commentary.")
 BANNED = re.compile(r"all of the above|none of the above|جميع ما سبق|كل ما سبق|لا شيء مما سبق|جميع الإجابات", re.I)
+OUTLINE = re.compile(
+    r"(وفق|حسب)[ًا]*\s+ل?(ل|ال)?(فهرس|جدول\s+المحتويات|محتويات\s+(الكتاب|الوحدة|الفصل))|(ورد|جاء|ذكر|يظهر|المذكور|الوارد)\S*\s+في\s+(ال)?فهرس"
+    r"|(عنوان|موضوع)\s+(هذا\s+|هذه\s+)?(الدرس|الوحدة|الفصل|الباب)(?!\w|\s+(الوطنية|العربية|الإسلامية))"
+    r"|(الدرس|الوحدة|الفصل|الباب)\s+(الأولى?|الاولى?|الثانية?|الثالثة?|الرابعة?|الخامسة?|السادسة?|السابعة?|الثامنة?|التاسعة?|العاشرة?|\d+)(?!\w)\s+((في|من)\s+(الدرس|الوحدة|الفصل|الباب|الكتاب|المقرر|المنهج|الجزء)|[يت]تناول|عنوان|بعنوان)"
+    r"|(اسم|[يت]تناول(ه|ها)?|[يت]تحدث\s+(عنه|عنها))\s+(الدرس|الوحدة|الفصل|الباب)\s+(الأولى?|الاولى?|الثانية?|الثالثة?|الرابعة?|الخامسة?|السادسة?|السابعة?|الثامنة?|التاسعة?|العاشرة?|\d+)(?!\w)"
+    r"|عدد\s+(دروس|وحدات|فصول|أبواب)\s+(هذا\s+|هذه\s+)?(الكتاب|الوحدة|الفصل|الباب|المقرر|المنهج)(?!\w)|كم\s+درس[ًا]*\s|في\s+أي\s+(درس|صفحة)(?!\w)"
+    r"|\b(according\s+to|per|listed\s+in|shown\s+in)\s+the\s+table\s+of\s+contents\b|\b(title|topic)\s+of\s+(the\s+|this\s+)?((first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth)\s+)?(unit|lesson|chapter)\b"
+    r"|\bname\s+of\s+(the\s+)?((first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth)\s+(unit|lesson|chapter)|(unit|lesson|chapter)\s+\d+)\b|\bwhich\s+(lesson|chapter|page)\b|\bhow\s+many\s+(lessons|chapters)\b", re.I)
 SHAPE = ('{"questions":[{"type":"mcq","text":"...","options":["...","...","...","..."],"answer":0,"skill":"...",'
          '"why":["","...","...","..."]},{"type":"tf","text":"...","answer":true,"skill":"..."}]}')
 
@@ -28,7 +36,7 @@ SHAPE = ('{"questions":[{"type":"mcq","text":"...","options":["...","...","...",
 def system_prompt(language: str) -> str:
     if language == "ar":
         return ("أنت معلم خبير يكتب أسئلة اختبار مدرسي من صفحات الكتاب المعطاة فقط، بالعربية الفصحى السليمة. "
-                "القواعد: كل سؤال يُجاب من النص وحده؛ لا تكرار في المعنى؛ عبارة السؤال قصيرة وواضحة (لا تتجاوز 150 حرفًا)؛ "
+                "القواعد: كل سؤال يُجاب من النص وحده؛ اسأل عن المادة العلمية نفسها لا عن الكتاب: لا تسأل عن الفهرس ولا عن أسماء الوحدات والفصول والدروس أو موضوعاتها أو ترتيبها أو عددها، ولا عن الغلاف أو المؤلفين أو قائمة الأهداف، وتجاهل هذه الأجزاء إن وردت في النص؛ لا تكرار في المعنى؛ عبارة السؤال قصيرة وواضحة (لا تتجاوز 150 حرفًا)؛ "
                 "في الاختيار من متعدد أربعة بدائل مختلفة ومعقولة وقصيرة، واحد منها فقط صحيح، ولا «جميع ما سبق» ولا «لا شيء مما سبق»؛ "
                 "في الصح والخطأ عبارة واحدة صحيحة تمامًا أو خاطئة تمامًا بحسب النص، بلا نفي مزدوج؛ "
                 "لكل سؤال skill: اسم قصير للمهارة التي يقيسها (كلمتان إلى خمس)، ومهارات الاختبار كله من 3 إلى 6 تتكرر بالكلمات نفسها حرفيًا؛ "
@@ -36,7 +44,7 @@ def system_prompt(language: str) -> str:
                 "وبالكلمات نفسها إن تكرر الخطأ نفسه في سؤال آخر، ونص فارغ للبديل الصحيح. "
                 "أعد JSON فقط بهذا الشكل: " + SHAPE + " حيث answer في الاختيار رقم البديل الصحيح من 0 إلى 3، وعناصر why بترتيب البدائل.")
     return ("You are an experienced school teacher writing a classroom test only from the given textbook pages, in clear correct "
-            "English. Rules: every question is answerable from the text alone; no two questions test the same point; stems are short "
+            "English. Rules: every question is answerable from the text alone; ask about the subject itself, never about the book: nothing on the table of contents, the names, topics, order or number of units, chapters and lessons, the cover, the authors or the list of objectives, and ignore those parts of the text; no two questions test the same point; stems are short "
             "and clear (max 150 characters); multiple choice has four different, plausible, short options with exactly one correct, "
             "never 'all/none of the above'; true/false statements are fully true or fully false according to the text, no double "
             "negatives; every question has a skill: a short name (two to five words) of the skill it measures, with 3 to 6 skills for "
@@ -74,9 +82,9 @@ def user_prompt(request: dict, text: str, need: dict, avoid: list[str], known: l
 def review_messages(request: dict, text: str, questions: list[dict]) -> list[dict]:
     ar = request["language"] == "ar"
     system = ("أنت مراجع أسئلة دقيق. افحص كل سؤال على النص: هل الإجابة المعلّمة صحيحة يقينًا من النص؟ هل يوجد بديل آخر صحيح أيضًا؟ "
-              'هل اللغة سليمة والسؤال واضح؟ أعد JSON فقط: {"bad":[{"n":رقم,"why":"السبب"}]} ولا تذكر السليم.' if ar else
+              'هل اللغة سليمة والسؤال واضح؟ هل يسأل عن المادة العلمية نفسها لا عن فهرس الكتاب أو أسماء وحداته ودروسه؟ أعد JSON فقط: {"bad":[{"n":رقم,"why":"السبب"}]} ولا تذكر السليم.' if ar else
               "You are a strict question reviewer. Check each question against the text: is the marked answer certainly correct from the "
-              "text? Is another option also correct? Is the language correct and the stem clear? Return JSON only: "
+              "text? Is another option also correct? Is the language correct and the stem clear? Does it ask about the subject itself, not about the table of contents or the names of units and lessons? Return JSON only: "
               '{"bad":[{"n":number,"why":"reason"}]} listing only the faulty ones.')
     shown = [{"n": i + 1, "type": q["kind"], "text": q["text"], **({"options": q["options"], "answer": q["answer"]} if q["kind"] == "mcq"
                                                                     else {"answer": q["answer"] == 0})} for i, q in enumerate(questions)]
@@ -135,12 +143,17 @@ def clean_reasons(value, answer: int) -> list[str]:
     return out if any(out) else []
 
 
+def asks_outline(text: str) -> bool:
+    """Whether a stem asks about the book's outline (its contents page, the names or order of its units), not its subject."""
+    return OUTLINE.search(text) is not None
+
+
 def clean(raw) -> dict | None:
     """One question that passes the local checks, or None."""
     if not isinstance(raw, dict):
         return None
     kind, text = _text(raw.get("type")).lower(), squash(_text(raw.get("text")))
-    if kind not in ("mcq", "tf") or not 5 <= len(text) <= 220:
+    if kind not in ("mcq", "tf") or not 5 <= len(text) <= 220 or asks_outline(text):
         return None
     skill = squash(raw["skill"]) if isinstance(raw.get("skill"), str) else ""
     skill = skill if len(skill) <= skills.MAX_SKILL and skills.key_of(skill) else ""

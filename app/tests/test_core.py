@@ -301,6 +301,13 @@ def test_replies_are_checked():
     assert not exam.clean({**question(1), "options": ["a", "b", "c", "All of the above"]}) and not exam.clean({**question(1), "answer": 4})
     assert exam.clean({**question(1), "answer": "C"})["answer"] == 2 and exam.clean({**question(1), "answer": "٣"})["answer"] == 3
     assert exam.clean({"type": "tf", "text": "الماء سائل", "answer": "خطأ"})["answer"] == 1
+    for t in ("ما هو موضوع الدرس الثاني في الفصل الثاني وفق الفهرس؟", "ما عنوان الوحدة الأولى؟", "ما اسم الوحدة الثالثة؟", "كم عدد دروس هذه الوحدة؟",
+              "وفقًا للفهرس، ماذا يأتي بعد الخلية؟", "في أي درس نتعلم انقسام الخلايا؟", "What is the title of the second lesson?", "Which chapter is about cells?"):
+        assert not exam.clean({**question(1), "text": t}), t
+    for t in ("ما وحدة قياس القوة؟", "ما اسم الوحدة البنائية للبروتين؟", "في أي فصل تتساقط أوراق الأشجار؟", "ما الدرس المستفاد من القصة؟",
+              "ما وظيفة الفهرس في قاعدة البيانات؟", "كم عدد فصول السنة؟", "What is the name of the unit of force?"):
+        assert exam.clean({**question(1), "text": t}), t
+    assert not exam.clean({"type": "tf", "text": "يتناول الدرس الثاني الوراثة", "answer": True})
     cut = '{"questions":[' + json.dumps(question(1)) + "," + json.dumps(question(2)) + ',{"type":"mcq","te'
     assert len(exam.question_list(cut)) == 2
     assert skills.key_of("القِراءة") == skills.key_of("القراءه")
