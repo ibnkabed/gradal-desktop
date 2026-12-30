@@ -203,7 +203,8 @@ class WholeDayTest {
         rule.waitUntil(60_000) { !store.syncing && store.waiting == 0 }
         assertEquals(null, store.syncProblem)
         shot("synced")
-        rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag("support"))
+        // The row is clickable, so its text and tag are merged into it: look in the unmerged tree.
+        rule.onNode(hasScrollToNodeAction(), useUnmergedTree = true).performScrollToNode(hasTestTag("support"))
         shot("support")
         scenario.close()
     }
