@@ -183,5 +183,9 @@ final class GradalScanUITests: XCTestCase {
         wait(app.buttons["sync"]).tap()
         wait(text(ar ? "لا شيء" : "Nothing"), 40)
         shot("synced")
+        let support = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", ar ? "الدعم الفني" : "Support")).firstMatch
+        for _ in 0..<6 where !support.exists { app.swipeUp() }
+        XCTAssertTrue(support.exists, "the support row")
+        shot("support")
     }
 }

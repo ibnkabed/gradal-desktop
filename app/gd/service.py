@@ -621,6 +621,9 @@ class Service:
         if body.get("what") == "documents":
             self.documents.mkdir(parents=True, exist_ok=True)
             self.open_path(self.documents)
+        elif body.get("what") == "support":
+            import webbrowser
+            webbrowser.open(paths.support(self.store.settings["language"]))
         elif body.get("url") in {p["keyUrl"] for p in PROVIDERS} | {paths.REPO, paths.FULL_APP_REPO, paths.REPO + "/releases/latest"}:
             import webbrowser
             webbrowser.open(body["url"])

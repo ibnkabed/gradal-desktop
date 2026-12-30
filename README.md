@@ -68,6 +68,10 @@
 - البناء على Windows: `python tools/build_windows.py`. وعلى Mac: `python mac/build.py`. والاختبارات: `python -m pytest app/tests`.
 - تختبر مسارات GitHub Actions تطبيقي الجوال في المحاكي مع خادم مزامنة حقيقي، ثم تفحص ما وصل إلى الكمبيوتر.
 
+## الدعم الفني
+
+مشكلة أو سؤال؟ اكتب في [صفحة الدعم](https://ibnkabed-support.pages.dev/?app=gradal-desktop&lang=ar)، أو اختر «الدعم الفني» في الإعدادات.
+
 ## الترخيص
 
 MIT (في ملف [LICENSE](LICENSE)). Copyright (c) 2026 IbnKabed

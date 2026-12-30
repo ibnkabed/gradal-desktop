@@ -203,6 +203,8 @@ class WholeDayTest {
         rule.waitUntil(60_000) { !store.syncing && store.waiting == 0 }
         assertEquals(null, store.syncProblem)
         shot("synced")
+        rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag("support"))
+        shot("support")
         scenario.close()
     }
 }

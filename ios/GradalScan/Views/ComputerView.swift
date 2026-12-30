@@ -22,6 +22,7 @@ struct ComputerView: View {
                         Text("English").tag("en")
                     }
                     if let url = URL(string: "https://gradal.pages.dev") { Link(tr("موقع Gradal", "Gradal website"), destination: url) }
+                    Link(destination: Support.url) { Label(tr("الدعم الفني", "Support"), systemImage: "text.bubble") }
                 } footer: {
                     Text("Gradal Scan \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "") · Copyright (c) 2026 IbnKabed")
                 }

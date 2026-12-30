@@ -66,6 +66,10 @@ No account, no server, no tracking. Names and grades stay on your computer and p
 - Build on Windows with `python tools/build_windows.py`, on a Mac with `python mac/build.py`. Tests: `python -m pytest app/tests`.
 - GitHub Actions runs both phone apps in simulators beside a real sync server, then checks what reached the computer.
 
+## Support
+
+A problem or a question? Write on the [support page](https://ibnkabed-support.pages.dev/?app=gradal-desktop&lang=en), or choose Support in the app.
+
 ## License
 
 MIT (see [LICENSE](LICENSE)). Copyright (c) 2026 IbnKabed

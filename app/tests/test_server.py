@@ -106,3 +106,12 @@ def test_a_phone_with_a_wrong_clock(phone):
     service.do_scan_save({"id": scan["id"], "answers": ["C"] * 10})
     ask({"op": "sync", "since": 0, "now": ahead(), "scans": [scan]})
     assert service.store.get("scans", scan["id"])["answers"] == ["C"] * 10 and service.new_papers == 1
+
+
+def test_support_opens_the_page_in_the_browser(service, monkeypatch):
+    import webbrowser
+    from gd.paths import VERSION
+    opened = []
+    monkeypatch.setattr(webbrowser, "open", opened.append)
+    service.do_open({"what": "support"})
+    assert len(opened) == 1 and opened[0].startswith(f"https://ibnkabed-support.pages.dev/?app=gradal-desktop&v={VERSION}&os=") and opened[0].endswith("&lang=en")

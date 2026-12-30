@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 APP_NAME = "Gradal Desktop"
-VERSION = "1.1.3"
+VERSION = "1.1.4"
 APP_ID = "IbnKabed.GradalDesktop"
 FULL_APP_REPO = "https://github.com/ibnkabed/gradal-app"
 REPO = "https://github.com/ibnkabed/gradal-desktop"
@@ -34,6 +34,13 @@ LOGS = DATA / "logs"
 STATIC = ROOT / "static"
 ASSETS = ROOT / "assets"
 FONTS = ASSETS / "fonts"
+
+
+def support(lang: str) -> str:
+    """The support page, told which app, version, system and language it is opened from. Nothing else is sent."""
+    system = "mac" if sys.platform == "darwin" else "windows"
+    return f"https://ibnkabed-support.pages.dev/?app=gradal-desktop&v={VERSION}&os={system}&lang={lang}"
+
 
 
 def documents() -> Path:

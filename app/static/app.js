@@ -52,7 +52,7 @@ const I = {
   phone: "M8 2.500h8a1.500 1.500 0 011.500 1.500v16a1.500 1.500 0 01-1.500 1.500H8A1.500 1.500 0 016.500 20V4A1.500 1.500 0 018 2.500zM11 18.500h2", gear: "M12 15.200a3.200 3.200 0 100-6.400 3.200 3.200 0 000 6.400zM12 2.500v3M12 18.500v3M2.500 12h3M18.500 12h3M5.300 5.300l2.100 2.100M16.600 16.600l2.100 2.100M18.700 5.300l-2.100 2.100M7.400 16.600l-2.100 2.100",
   print: "M7 8V3h10v5M7 17H4v-8h16v8h-3M7 14h10v7H7z", chart: "M5 20V11M12 20V4M19 20v-6", table: "M4 5h16v14H4zM4 10h16M10 5v14", edit: "M4 20l1-4L16 5l3 3L8 19z", copy: "M9 9h11v11H9zM5 15H4V4h11v1", folder: "M3 6h6l2 2h10v11H3z",
   trash: "M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13", book: "M5 4h12a2 2 0 012 2v14H7a2 2 0 01-2-2zM5 18a2 2 0 012-2h12", archive: "M4 5h16v4H4zM6 9v11h12V9M10 13h4", pen: "M4 20c4-1 4-5 8-5M14 4l6 6-7 7-6-6z", key: "M14.500 13a4.500 4.500 0 10-4.300-3.200L4 16v4h4v-2h2v-2h1.500l1-1.300c.6.200 1.300.3 2 .3zM16 8h.01", file: "M7 3h7l4 4v14H7zM14 3v4h4",
-  warn: "M12 4l9 16H3zM12 10v4M12 17h.01", spark: "M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z", globe: "M12 3a9 9 0 100 18 9 9 0 000-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18", school: "M3 10l9-5 9 5-9 5zM7 12v5c3 2 7 2 10 0v-5", save: "M12 4v11M8 11l4 4 4-4M5 20h14", undo: "M8 5L4 9l4 4M4 9h10a5 5 0 010 10h-3", info: "M12 3a9 9 0 100 18 9 9 0 000-18zM12 11v5M12 8h.01", target: "M12 3a9 9 0 100 18 9 9 0 000-18zM12 8a4 4 0 100 8 4 4 0 000-8z", check: "M5 12l5 5 9-10", next: "M9 5l7 7-7 7", power: "M12 4v8M7 7a7 7 0 1010 0",
+  warn: "M12 4l9 16H3zM12 10v4M12 17h.01", spark: "M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z", globe: "M12 3a9 9 0 100 18 9 9 0 000-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18", school: "M3 10l9-5 9 5-9 5zM7 12v5c3 2 7 2 10 0v-5", save: "M12 4v11M8 11l4 4 4-4M5 20h14", undo: "M8 5L4 9l4 4M4 9h10a5 5 0 010 10h-3", chat: "M21 12a8 8 0 0 1-8 8H4l2-3.2A8 8 0 1 1 21 12zM9 10h8M9 14h5", info: "M12 3a9 9 0 100 18 9 9 0 000-18zM12 11v5M12 8h.01", target: "M12 3a9 9 0 100 18 9 9 0 000-18zM12 8a4 4 0 100 8 4 4 0 000-8z", check: "M5 12l5 5 9-10", next: "M9 5l7 7-7 7", power: "M12 4v8M7 7a7 7 0 1010 0",
 };
 const icon = (n, c = "") => `<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true"><path d="${I[n]}"/></svg>`;
 
@@ -275,7 +275,7 @@ const V = {
       ${tile("backup", "save", t("backup"), t("backupSub"))}${tile("restore", "undo", t("restore"), "")}</div>
       <div class="bar"><span class="grow">${t("appLanguage")}</span><div style="width:190px">${seg("!language", S.settings.language, [["ar", "العربية"], ["en", "English"]])}</div></div>
       <div class="bar"><span class="grow">${t("share")}<small class="muted" style="display:block;font-size:11.5px">${t("shareSub")}</small></span><div style="width:190px">${seg("!classShare", S.settings.classShare, S.classShares.map(x => [x, x + "%"]))}</div></div>
-      ${autostartRow()}<button class="row s" data-a="page" data-x="about">${icon("info")}<b class="grow">${t("about")}</b><small>${t("version", {v: S.version})}</small></button>`};
+      ${autostartRow()}<button class="row s" data-a="support">${icon("chat")}<b class="grow">${t("support")}</b><small>${t("supportSub")}</small></button><button class="row s" data-a="page" data-x="about">${icon("info")}<b class="grow">${t("about")}</b><small>${t("version", {v: S.version})}</small></button>`};
   },
   ai(p) {
     const g = pages(p, S.ai, 3);
@@ -433,7 +433,7 @@ const A = {
   showLink: async () => { await api("phone_link"); await reload(); watch(); }, cancelLink: async () => { await api("phone_cancel"); await reload(); },
   unlink: async d => { if (await ask({title: t("unlinkPhone"), sub: t("unlinkPhoneSub"), okText: t("unlink"), danger: true})) { await api("phone_remove", {id: d.x}); await reload(); } },
   autostart: async (d, e) => { await api("settings", {autostart: e.checked}); await load(); },
-  url: d => api("open", {url: d.x}), documents: () => api("open", {what: "documents"}),
+  url: d => api("open", {url: d.x}), documents: () => api("open", {what: "documents"}), support: () => api("open", {what: "support"}),
   aiLink: async d => { const e = $("#key-" + d.x), key = e.value.trim(); if (!key) return e.focus(); toast(t("checking")); await api("ai_link", {id: d.x, key}); await reload(); toast(t("done")); },
   aiUnlink: async d => { await api("ai_unlink", {id: d.x}); await reload(); },
   logo: async d => { await api("logo", d.x ? {remove: true} : {}); await load(); draw(); },
