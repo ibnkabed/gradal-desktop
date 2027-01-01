@@ -87,7 +87,7 @@ fun ComputerScreen(store: Store) {
                         Text(tr("اللغة", "Language"), Modifier.weight(1f))
                         listOf("" to tr("الجوال", "Phone"), "ar" to "العربية", "en" to "English").forEach { (v, name) -> FilterChip(Lang.chosen == v, { store.choose(v) }, { Text(name) }, Modifier.testTag("lang$v")) }
                     }
-                    Line(click = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://gradal.pages.dev"))) } }) { Text(tr("موقع Gradal", "Gradal website"), color = MaterialTheme.colorScheme.primary) }
+                    Line(click = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://school-desktop.pages.dev"))) } }) { Text(tr("موقع Gradal", "Gradal website"), color = MaterialTheme.colorScheme.primary) }
                     Line(click = { Support.open(context) }) { Text(tr("الدعم الفني", "Support"), Modifier.testTag("support"), color = MaterialTheme.colorScheme.primary) }
                 }
             }

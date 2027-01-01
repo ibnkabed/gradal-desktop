@@ -2,7 +2,7 @@
 
 <h1 align="center">Gradal Desktop — make the test on your computer, grade it with your phone</h1>
 
-<p align="center"><b><a href="https://gradal.pages.dev">Gradal's page and downloads</a></b> · <a href="README.md">العربية</a></p>
+<p align="center"><b><a href="https://school-desktop.pages.dev/?lang=en">School Desktop: the page and downloads</a></b> · <a href="README.md">العربية</a></p>
 
 **Gradal Desktop** for Windows and Mac writes test questions from your textbook, prints the papers, and keeps and analyses the grades. With it comes **Gradal Scan** for iPhone and Android: a light app that grades the papers with the camera, prepares the grade record and syncs everything with the computer. Free and open source, in Arabic and English.
 
@@ -62,7 +62,7 @@ No account, no server, no tracking. Names and grades stay on your computer and p
 
 ## For developers
 
-- `app/` the desktop program (Python), `mac/` the Mac window and build, `ios/` and `android/` the phone apps, `shared/` the sheet layout and the sync protocol, `site/` the page.
+- `app/` the desktop program (Python), `mac/` the Mac window and build, `ios/` and `android/` the phone apps, `shared/` the sheet layout and the sync protocol, `site/` the old address, sent to School Desktop's page.
 - Build on Windows with `python tools/build_windows.py`, on a Mac with `python mac/build.py`. Tests: `python -m pytest app/tests`.
 - GitHub Actions runs both phone apps in simulators beside a real sync server, then checks what reached the computer.
 

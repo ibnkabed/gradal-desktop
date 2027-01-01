@@ -4,7 +4,7 @@
 
 <h1 align="center">Gradal Desktop — أعدّ اختبارك على الكمبيوتر، وصحّحه بجوالك</h1>
 
-<p align="center"><b><a href="https://gradal.pages.dev">صفحة Gradal والتنزيل</a></b> · <a href="README.en.md">English</a></p>
+<p align="center"><b><a href="https://school-desktop.pages.dev">صفحة School Desktop والتنزيل</a></b> · <a href="README.en.md">English</a></p>
 
 **Gradal Desktop** لأجهزة Windows وMac: يكتب أسئلة الاختبار من كتاب المنهج، ويطبع أوراقه، ويحفظ الدرجات ويحللها. ومعه **Gradal Scan** للآيفون والأندرويد: تطبيق خفيف يصحّح الأوراق بالكاميرا، ويجهّز سجل الدرجات، ويزامن كل شيء مع الكمبيوتر. مجاني ومفتوح المصدر، وبالعربية والإنجليزية.
 
@@ -64,7 +64,7 @@
 
 ## للمطورين
 
-- `app/` برنامج الكمبيوتر (Python)، و`mac/` نافذة Mac وبناؤها، و`ios/` و`android/` تطبيقا الجوال، و`shared/` تخطيط الورقة ونظام المزامنة، و`site/` الصفحة.
+- `app/` برنامج الكمبيوتر (Python)، و`mac/` نافذة Mac وبناؤها، و`ios/` و`android/` تطبيقا الجوال، و`shared/` تخطيط الورقة ونظام المزامنة، و`site/` تحويل العنوان القديم إلى صفحة School Desktop.
 - البناء على Windows: `python tools/build_windows.py`. وعلى Mac: `python mac/build.py`. والاختبارات: `python -m pytest app/tests`.
 - تختبر مسارات GitHub Actions تطبيقي الجوال في المحاكي مع خادم مزامنة حقيقي، ثم تفحص ما وصل إلى الكمبيوتر.
 

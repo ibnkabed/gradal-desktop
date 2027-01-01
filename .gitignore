@@ -7,7 +7,6 @@ dist/
 /exports/
 /screens/
 .wrangler/
-site/_dl/
 # Android and iOS build files
 .gradle/
 local.properties
